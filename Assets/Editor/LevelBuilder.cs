@@ -1553,6 +1553,12 @@ public static class LevelBuilder
             new EditorBuildSettingsScene(allScenes[3], true)
         };
 
+        // Ensure Fullscreen, Maximize Button, and Alt+Enter/F11 toggling ALWAYS work in Windows builds!
+        PlayerSettings.resizableWindow = true;
+        PlayerSettings.allowFullscreenSwitch = true;
+        PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+        AssetDatabase.SaveAssets();
+
         string buildDir = "Builds/KipCavernConduit_Windows";
         if (!Directory.Exists(buildDir))
         {

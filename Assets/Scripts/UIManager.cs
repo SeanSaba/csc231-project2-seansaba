@@ -94,6 +94,7 @@ public class UIManager : MonoBehaviour
     private Text winStatsText;
     private Text titleMuteBtnText;
     private Text pauseMuteBtnText;
+    private Text pauseFullscreenBtnText;
     private Slider titleMusicSlider;
     private Slider titleSfxSlider;
     private Slider pauseMusicSlider;
@@ -144,6 +145,13 @@ public class UIManager : MonoBehaviour
 
     private void Update()
     {
+        SaveManager.CheckFullscreenHotkey();
+        if (pauseFullscreenBtnText != null)
+        {
+            string expected = Screen.fullScreen ? "DISPLAY: FULLSCREEN [F11]" : "DISPLAY: WINDOWED [F11]";
+            if (pauseFullscreenBtnText.text != expected) pauseFullscreenBtnText.text = expected;
+        }
+
         if (bossStepVignettePulse > 0f)
         {
             bossStepVignettePulse = Mathf.MoveTowards(bossStepVignettePulse, 0f, Time.unscaledDeltaTime * 0.75f);
@@ -553,30 +561,40 @@ public class UIManager : MonoBehaviour
             if (GameManager.Instance != null) GameManager.Instance.ReturnToWorldMap(true);
         });
 
-        // ================= PAUSE & SETTINGS MENU (Separate Music & SFX Volume!) =================
+        // ================= PAUSE & SETTINGS MENU (Separate Music & SFX Volume + Fullscreen!) =================
         pausePanel = CreateFlatPanel("PauseOverlay", root, overlayDim, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
         GameObject pBox = CreateOrnatePanel("PauseBox", pausePanel.transform, panelFrameSpr, Color.white, 2.3f,
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(490f, 540f), new Vector2(0.5f, 0.5f));
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(500f, 594f), new Vector2(0.5f, 0.5f));
 
         CreateOutlinedText("PauseTitle", pBox.transform, "PAUSED & SETTINGS", 28, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(400f, 40f), new Vector2(0.5f, 1f), 2f);
 
-        CreateSteampunkButton("ResumeBtn", pBox.transform, "RESUME", new Vector2(0f, 146f), new Vector2(320f, 46f), () =>
+        CreateSteampunkButton("ResumeBtn", pBox.transform, "RESUME", new Vector2(0f, 174f), new Vector2(330f, 44f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.TogglePause();
         });
-        CreateSteampunkButton("PauseRestartBtn", pBox.transform, "RESTART LEVEL", new Vector2(0f, 92f), new Vector2(320f, 46f), () =>
+        CreateSteampunkButton("PauseRestartBtn", pBox.transform, "RESTART LEVEL", new Vector2(0f, 122f), new Vector2(330f, 44f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.RestartLevel();
         });
-        pauseMusicSlider = CreateSeparatedVolumeSlider(pBox.transform, "MUSIC:", new Vector2(0f, 36f), true);
-        pauseSfxSlider   = CreateSeparatedVolumeSlider(pBox.transform, "SFX:",   new Vector2(0f, -6f), false);
-        pauseMuteBtnText = CreateSteampunkButton("PauseMuteBtn", pBox.transform, "MUTE AUDIO", new Vector2(0f, -58f), new Vector2(320f, 44f), ToggleAudioMute);
-        CreateSteampunkButton("PauseMapBtn", pBox.transform, "WORLD MAP", new Vector2(0f, -112f), new Vector2(320f, 46f), () =>
+        pauseMusicSlider = CreateSeparatedVolumeSlider(pBox.transform, "MUSIC:", new Vector2(0f, 68f), true);
+        pauseSfxSlider   = CreateSeparatedVolumeSlider(pBox.transform, "SFX:",   new Vector2(0f, 26f), false);
+        pauseFullscreenBtnText = CreateSteampunkButton("PauseFullscreenBtn", pBox.transform,
+            Screen.fullScreen ? "DISPLAY: FULLSCREEN [F11]" : "DISPLAY: WINDOWED [F11]",
+            new Vector2(0f, -24f), new Vector2(330f, 44f), () =>
+        {
+            SaveManager.ToggleFullscreen();
+            if (pauseFullscreenBtnText != null)
+            {
+                pauseFullscreenBtnText.text = !Screen.fullScreen ? "DISPLAY: FULLSCREEN [F11]" : "DISPLAY: WINDOWED [F11]";
+            }
+        });
+        pauseMuteBtnText = CreateSteampunkButton("PauseMuteBtn", pBox.transform, "MUTE AUDIO", new Vector2(0f, -76f), new Vector2(330f, 44f), ToggleAudioMute);
+        CreateSteampunkButton("PauseMapBtn", pBox.transform, "WORLD MAP", new Vector2(0f, -128f), new Vector2(330f, 44f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.ReturnToWorldMap(true);
         });
-        CreateSteampunkButton("PauseQuitBtn", pBox.transform, "QUIT GAME", new Vector2(0f, -166f), new Vector2(320f, 46f), () =>
+        CreateSteampunkButton("PauseQuitBtn", pBox.transform, "QUIT GAME", new Vector2(0f, -180f), new Vector2(330f, 44f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.QuitGame();
         });

@@ -139,4 +139,37 @@ public static class SaveManager
         ShowGrandFinaleEndingOnMap = false;
         PlayerPrefs.Save();
     }
+
+    public static bool IsFullscreen => Screen.fullScreen;
+
+    public static void ToggleFullscreen()
+    {
+        bool goFullscreen = !Screen.fullScreen;
+        if (goFullscreen)
+        {
+            int w = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : Screen.currentResolution.width;
+            int h = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : Screen.currentResolution.height;
+            if (w < 640 || h < 480) { w = 1920; h = 1080; }
+            Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+        }
+        else
+        {
+            Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
+        }
+    }
+
+    public static bool CheckFullscreenHotkey()
+    {
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb == null) return false;
+
+        bool f11 = kb.f11Key.wasPressedThisFrame;
+        bool altEnter = (kb.leftAltKey.isPressed || kb.rightAltKey.isPressed) && kb.enterKey.wasPressedThisFrame;
+        if (f11 || altEnter)
+        {
+            ToggleFullscreen();
+            return true;
+        }
+        return false;
+    }
 }

@@ -45,6 +45,7 @@ public class WorldMapController : MonoBehaviour
     private RectTransform kipMarkerRt;
     private Text mapBannerText;
     private Text settingsMuteBtnText;
+    private Text settingsFullscreenBtnText;
     private Slider musicSlider;
     private Slider sfxSlider;
     private bool isAnimatingUnlock;
@@ -121,6 +122,13 @@ public class WorldMapController : MonoBehaviour
 
     private void Update()
     {
+        SaveManager.CheckFullscreenHotkey();
+        if (settingsFullscreenBtnText != null)
+        {
+            string expected = Screen.fullScreen ? "DISPLAY: FULLSCREEN [F11]" : "DISPLAY: WINDOWED [F11]";
+            if (settingsFullscreenBtnText.text != expected) settingsFullscreenBtnText.text = expected;
+        }
+
         // Gentle idle bob on Kip's World Map marker!
         if (kipMarkerRt != null && !isAnimatingUnlock)
         {
@@ -299,39 +307,50 @@ public class WorldMapController : MonoBehaviour
         });
         CreateSteampunkButton("TitleQuitBtn", tBox.transform, "QUIT GAME", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -160f), new Vector2(340f, 50f), new Vector2(0.5f, 0.5f), QuitApp);
 
-        // ==================== SETTINGS OVERLAY (SEPARATE MUSIC & SFX VOLUME!) ====================
+        // ==================== SETTINGS OVERLAY (SEPARATE MUSIC & SFX VOLUME + FULLSCREEN!) ====================
         settingsOverlay = CreateFlat("SettingsOverlay", root, new Color(0.01f, 0.02f, 0.06f, 0.84f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
         GameObject sBox = CreatePanel("SettingsBox", settingsOverlay.transform, panelSpr, Color.white, 2.3f,
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 440f), new Vector2(0.5f, 0.5f));
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(540f, 500f), new Vector2(0.5f, 0.5f));
         CreateText("SettingsTitle", sBox.transform, "AUDIO & SETTINGS", 28, FontStyle.Bold, cyan, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(440f, 40f), new Vector2(0.5f, 1f), 2f);
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(440f, 40f), new Vector2(0.5f, 1f), 2f);
 
-        musicSlider = CreateAudioSlider(sBox.transform, "MUSIC:", new Vector2(0f, 64f), SaveManager.MusicVolume, (v) =>
+        musicSlider = CreateAudioSlider(sBox.transform, "MUSIC:", new Vector2(0f, 94f), SaveManager.MusicVolume, (v) =>
         {
             if (AudioManager.Instance != null) AudioManager.Instance.SetMusicVolume(v);
             else SaveManager.MusicVolume = v;
         });
-        sfxSlider = CreateAudioSlider(sBox.transform, "SFX:", new Vector2(0f, 4f), SaveManager.SfxVolume, (v) =>
+        sfxSlider = CreateAudioSlider(sBox.transform, "SFX:", new Vector2(0f, 38f), SaveManager.SfxVolume, (v) =>
         {
             if (AudioManager.Instance != null) AudioManager.Instance.SetSfxVolume(v);
             else SaveManager.SfxVolume = v;
         });
 
+        settingsFullscreenBtnText = CreateSteampunkButton("SettingsFullscreenBtn", sBox.transform,
+            Screen.fullScreen ? "DISPLAY: FULLSCREEN [F11]" : "DISPLAY: WINDOWED [F11]",
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(330f, 46f), new Vector2(0.5f, 0.5f), () =>
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayUIClickSound();
+            SaveManager.ToggleFullscreen();
+            if (settingsFullscreenBtnText != null)
+            {
+                settingsFullscreenBtnText.text = !Screen.fullScreen ? "DISPLAY: FULLSCREEN [F11]" : "DISPLAY: WINDOWED [F11]";
+            }
+        });
         settingsMuteBtnText = CreateSteampunkButton("SettingsMuteBtn", sBox.transform, SaveManager.IsMuted ? "UNMUTE ALL AUDIO" : "MUTE ALL AUDIO",
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -58f), new Vector2(310f, 46f), new Vector2(0.5f, 0.5f), () =>
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -78f), new Vector2(330f, 46f), new Vector2(0.5f, 0.5f), () =>
         {
             if (AudioManager.Instance != null) AudioManager.Instance.ToggleMute();
             else SaveManager.IsMuted = !SaveManager.IsMuted;
             if (settingsMuteBtnText != null) settingsMuteBtnText.text = SaveManager.IsMuted ? "UNMUTE ALL AUDIO" : "MUTE ALL AUDIO";
         });
-        CreateSteampunkButton("ResetSaveBtn", sBox.transform, "RESET SAVED PROGRESS", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -114f), new Vector2(310f, 44f), new Vector2(0.5f, 0.5f), () =>
+        CreateSteampunkButton("ResetSaveBtn", sBox.transform, "RESET SAVED PROGRESS", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -134f), new Vector2(330f, 44f), new Vector2(0.5f, 0.5f), () =>
         {
             SaveManager.ResetAllProgress();
             RefreshNodeVisuals();
             PlaceKipAtNode(0);
             if (mapBannerText != null) mapBannerText.text = "PROGRESS RESET — START AT LEVEL 1!";
         });
-        CreateSteampunkButton("CloseSettingsBtn", sBox.transform, "BACK", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -172f), new Vector2(260f, 48f), new Vector2(0.5f, 0.5f), () =>
+        CreateSteampunkButton("CloseSettingsBtn", sBox.transform, "BACK", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -194f), new Vector2(260f, 46f), new Vector2(0.5f, 0.5f), () =>
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlayUIClickSound();
             settingsOverlay.SetActive(false);
