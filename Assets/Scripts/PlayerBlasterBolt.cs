@@ -2,13 +2,35 @@ using UnityEngine;
 
 /// <summary>
 /// Glowing cyan plasma bolt fired from Kip's Steampunk Aether Blaster Gun.
+/// Uses BOTH a Kinematic Rigidbody2D AND per-frame OverlapCircle sweep so bullets ALWAYS register
+/// crisp hits on Cavern Zombies (3 hits to kill) and the Level 3 Omega Boss with zero tunneling!
 /// </summary>
 [RequireComponent(typeof(CircleCollider2D))]
+[RequireComponent(typeof(Rigidbody2D))]
 public class PlayerBlasterBolt : MonoBehaviour
 {
     private Vector2 velocity;
     private float lifetime = 1.6f;
     private int damage = 1;
+    private bool hasHit;
+    private Rigidbody2D rb;
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.bodyType = RigidbodyType2D.Kinematic;
+            rb.gravityScale = 0f;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        }
+        CircleCollider2D col = GetComponent<CircleCollider2D>();
+        if (col != null)
+        {
+            col.isTrigger = true;
+            col.radius = 0.34f;
+        }
+    }
 
     public void Launch(Vector2 dir, float speed, Sprite boltSprite, int dmg = 1)
     {
@@ -24,38 +46,66 @@ public class PlayerBlasterBolt : MonoBehaviour
 
     private void Update()
     {
+        if (hasHit) return;
         if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
-        transform.position += (Vector3)(velocity * Time.deltaTime);
+
+        Vector3 prevPos = transform.position;
+        Vector3 step = (Vector3)(velocity * Time.deltaTime);
+        transform.position = prevPos + step;
+
+        // Reliable anti-tunneling sweep check along the bullet's exact segment!
+        float dist = step.magnitude;
+        RaycastHit2D[] hits = Physics2D.CircleCastAll(prevPos, 0.32f, velocity.normalized, dist + 0.08f);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].collider != null && ProcessHit(hits[i].collider))
+            {
+                return;
+            }
+        }
+
         lifetime -= Time.deltaTime;
         if (lifetime <= 0f) Destroy(gameObject);
     }
 
     private void OnTriggerEnter2D(Collider2D col)
     {
-        if (col.CompareTag("Player")) return;
+        if (hasHit) return;
+        ProcessHit(col);
+    }
 
-        ZombieEnemy zombie = col.GetComponent<ZombieEnemy>();
-        if (zombie != null)
+    private bool ProcessHit(Collider2D col)
+    {
+        if (col == null || col.gameObject == gameObject || col.CompareTag("Player")) return false;
+
+        ZombieEnemy zombie = col.GetComponent<ZombieEnemy>() ?? col.GetComponentInParent<ZombieEnemy>();
+        if (zombie != null && !zombie.IsDefeated)
         {
+            hasHit = true;
             zombie.TakeBulletDamage(damage, velocity);
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
             Destroy(gameObject);
-            return;
+            return true;
         }
 
-        FinalBoss boss = col.GetComponent<FinalBoss>();
+        FinalBoss boss = col.GetComponent<FinalBoss>() ?? col.GetComponentInParent<FinalBoss>();
         if (boss != null)
         {
+            hasHit = true;
             boss.TakeGunChipDamage();
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
             Destroy(gameObject);
-            return;
+            return true;
         }
 
         if (!col.isTrigger)
         {
+            hasHit = true;
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
             Destroy(gameObject);
+            return true;
         }
+
+        return false;
     }
 }

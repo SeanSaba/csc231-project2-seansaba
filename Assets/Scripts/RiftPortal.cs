@@ -1,92 +1,284 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// Dimensional Zombie Rift Portal (Level 2 & Level 3):
-/// - Entering an Entry Rift teleports Kip into a sealed Zombie Rift Chamber, EQUIPS Kip's Aether Blaster Gun,
-///   and requires killing every Cavern Zombie inside to unlock the Return Rift Portal!
-/// - Entering the unlocked Return Rift teleports Kip cleanly back into the main level right past the Entry Rift!
+/// - ZERO zombies exist in the chamber before Kip enters!
+/// - Entering an Entry Rift warps Kip into the sealed Zombie Rift Chamber, EQUIPS his Aether Blaster Gun,
+///   starts a high-pressure 30-second countdown timer, and dynamically spawns Cavern Zombies from the BACK
+///   of the chamber (3 gun hits each to kill)!
+/// - If the 30-second timer runs out (or Kip dies), Kip loses 1 life, returns to his Checkpoint,
+///   the chamber resets cleanly, and the Entry Rift Portal STAYS so he can retry!
+/// - Once Kip eliminates all zombies and enters the unlocked Return Rift Portal, he returns to the main level
+///   and the Entry Rift Portal is PERMANENTLY REMOVED from the game!
 /// </summary>
 [RequireComponent(typeof(BoxCollider2D))]
 public class RiftPortal : MonoBehaviour
 {
+    private static readonly List<RiftPortal> ActiveReturnPortals = new List<RiftPortal>();
+
+    [Header("Portal Routing")]
     [SerializeField] private bool isReturnPortal = false;
     [SerializeField] private Vector3 destinationPos;
     [SerializeField] private Vector2 chamberCameraMin = new Vector2(-10f, -30f);
     [SerializeField] private Vector2 chamberCameraMax = new Vector2(30f, -18f);
     [SerializeField] private RiftPortal linkedReturnPortal;
+    [SerializeField] private RiftPortal linkedEntryPortal;
     [SerializeField] private SpriteRenderer portalRenderer;
 
-    private readonly List<ZombieEnemy> chamberZombies = new List<ZombieEnemy>();
-    private bool isCleared;
+    [Header("Dynamic Zombie Wave & 30s Pressure Timer (Return Portal)")]
+    [SerializeField] private Sprite[] zombieFrames;
+    [SerializeField] private int waveZombieCount = 4;
+    [SerializeField] private int waveZombieHp = 3;
+    [SerializeField] private float waveZombieSpeed = 3.0f;
+    [SerializeField] private float challengeTimeLimit = 30.0f;
+    [SerializeField] private float chamberMinX = -15f;
+    [SerializeField] private float chamberMaxX = 15f;
+    [SerializeField] private float chamberFloorY = -26f;
+
+    private readonly List<ZombieEnemy> spawnedZombies = new List<ZombieEnemy>();
+    private bool isChallengeActive;
     private bool isReturnUnlocked;
+    private bool isCompleted;
+    private int killsInCurrentWave;
+    private float timeRemaining;
+    private int lastWarningSecond = -1;
     private float toastCooldown;
     private float reenterCooldown;
+    private Coroutine spawnWaveRoutine;
+    private GameObject activePlayerObj;
 
     public bool IsReturnUnlocked => isReturnUnlocked;
+    public bool IsCompleted => isCompleted;
 
-    public void RegisterChamberZombie(ZombieEnemy z)
+    public static void AbortAllActiveChallenges()
     {
-        if (z != null && !chamberZombies.Contains(z))
+        for (int i = ActiveReturnPortals.Count - 1; i >= 0; i--)
         {
-            chamberZombies.Add(z);
-        }
-    }
-
-    public void NotifyZombieKilled()
-    {
-        int alive = CountAliveZombies();
-        if (alive <= 0 && !isReturnUnlocked)
-        {
-            isReturnUnlocked = true;
-            if (portalRenderer != null) portalRenderer.color = new Color(0.35f, 1f, 0.92f, 1f);
-            if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(transform.position);
-            if (AudioManager.Instance != null) AudioManager.Instance.PlayMapUnlockSound();
-            if (UIManager.Instance != null)
+            if (ActiveReturnPortals[i] != null)
             {
-                UIManager.Instance.ShowToastNotification("ALL RIFT ZOMBIES SLAIN! ENTER THE GLOWING RETURN PORTAL!", 3.2f);
+                ActiveReturnPortals[i].AbortAndResetChallenge();
             }
         }
-        else if (alive > 0 && UIManager.Instance != null)
+        if (UIManager.Instance != null)
         {
-            UIManager.Instance.ShowToastNotification($"ZOMBIE ELIMINATED! {alive} ZOMBIE(S) LEFT IN THE RIFT!", 1.8f);
+            UIManager.Instance.UpdateRiftTimerUI(false, 0f, 0);
         }
-    }
-
-    private int CountAliveZombies()
-    {
-        int alive = 0;
-        for (int i = 0; i < chamberZombies.Count; i++)
-        {
-            if (chamberZombies[i] != null && !chamberZombies[i].IsDefeated) alive++;
-        }
-        return alive;
     }
 
     private void Awake()
     {
         if (portalRenderer == null) portalRenderer = GetComponent<SpriteRenderer>();
-        if (isReturnPortal && portalRenderer != null)
+        if (isReturnPortal)
         {
-            portalRenderer.color = new Color(0.45f, 0.25f, 0.50f, 0.55f); // Dim locked return rift until zombies die!
+            if (!ActiveReturnPortals.Contains(this)) ActiveReturnPortals.Add(this);
+            if (portalRenderer != null)
+            {
+                portalRenderer.color = new Color(0.45f, 0.25f, 0.50f, 0.55f); // Dim locked return rift until all zombies die!
+            }
         }
+    }
+
+    private void OnDestroy()
+    {
+        ActiveReturnPortals.Remove(this);
     }
 
     private void Update()
     {
         if (toastCooldown > 0f) toastCooldown -= Time.deltaTime;
         if (reenterCooldown > 0f) reenterCooldown -= Time.deltaTime;
+
+        if (!isReturnPortal || !isChallengeActive) return;
+        if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver)) return;
+
+        // Tick the high-pressure 30-second countdown timer while zombies are alive!
+        timeRemaining -= Time.deltaTime;
+        int remainingZombies = Mathf.Max(0, waveZombieCount - killsInCurrentWave);
+
+        if (UIManager.Instance != null)
+        {
+            UIManager.Instance.UpdateRiftTimerUI(true, Mathf.Max(0f, timeRemaining), remainingZombies);
+        }
+
+        // Urgent warning audio ticks during the final 10 seconds!
+        int wholeSec = Mathf.CeilToInt(timeRemaining);
+        if (wholeSec <= 10 && wholeSec > 0 && wholeSec != lastWarningSecond)
+        {
+            lastWarningSecond = wholeSec;
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayUILockedSound();
+        }
+
+        if (timeRemaining <= 0f)
+        {
+            HandleChallengeTimeout();
+        }
     }
 
-    private void OnTriggerEnter2D(Collider2D col)
+    public void BeginRiftChallenge(GameObject playerObj)
     {
-        TryWarp(col);
+        if (!isReturnPortal || isCompleted) return;
+
+        // Clean any leftover state first
+        AbortAndResetChallenge();
+
+        activePlayerObj = playerObj;
+        isChallengeActive = true;
+        isReturnUnlocked = false;
+        killsInCurrentWave = 0;
+        timeRemaining = challengeTimeLimit;
+        lastWarningSecond = -1;
+
+        if (portalRenderer != null)
+        {
+            portalRenderer.color = new Color(0.45f, 0.25f, 0.50f, 0.55f);
+        }
+
+        if (UIManager.Instance != null)
+        {
+            UIManager.Instance.UpdateRiftTimerUI(true, timeRemaining, waveZombieCount);
+            UIManager.Instance.ShowToastNotification(
+                $"ZOMBIE RIFT! {challengeTimeLimit:0}s TO SLAY {waveZombieCount} ZOMBIES [F / CLICK — 3 HITS EACH]!", 3.8f);
+        }
+
+        spawnWaveRoutine = StartCoroutine(SpawnZombiesFromBackRoutine());
     }
 
-    private void OnTriggerStay2D(Collider2D col)
+    private IEnumerator SpawnZombiesFromBackRoutine()
     {
-        TryWarp(col);
+        // Spawn zombies dynamically from the BACK (right end) of the chamber so they rush Kip immediately!
+        float spawnBackX = chamberMaxX - 2.2f;
+        yield return new WaitForSeconds(0.18f);
+
+        for (int i = 0; i < waveZombieCount; i++)
+        {
+            if (!isChallengeActive) yield break;
+
+            SpawnBackZombie(i, spawnBackX);
+            yield return new WaitForSeconds(0.75f);
+        }
+
+        spawnWaveRoutine = null;
     }
+
+    private void SpawnBackZombie(int index, float spawnX)
+    {
+        GameObject zObj = new GameObject($"RiftZombie_Wave_{index + 1}");
+        zObj.transform.SetParent(transform.parent);
+        zObj.transform.position = new Vector3(spawnX, chamberFloorY + 0.94f, 0f);
+        zObj.transform.localScale = new Vector3(0.86f, 0.86f, 1f);
+
+        SpriteRenderer zSr = zObj.AddComponent<SpriteRenderer>();
+        if (zombieFrames != null && zombieFrames.Length > 0)
+        {
+            zSr.sprite = zombieFrames[0];
+            SpriteFrameAnimator anim = zObj.AddComponent<SpriteFrameAnimator>();
+            anim.Configure(zSr, zombieFrames, 8.2f);
+        }
+        zSr.sortingOrder = 6;
+
+        BoxCollider2D zCol = zObj.AddComponent<BoxCollider2D>();
+        zCol.isTrigger = true;
+        zCol.size = new Vector2(1.22f, 1.95f);
+
+        ZombieEnemy ze = zObj.AddComponent<ZombieEnemy>();
+        float spd = waveZombieSpeed + (index % 3) * 0.28f;
+        ze.Configure(chamberMinX + 1.8f, chamberMaxX - 1.8f, Mathf.Max(3, waveZombieHp), spd, null, this);
+        spawnedZombies.Add(ze);
+
+        if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(zObj.transform.position);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayZombieGroanSound();
+    }
+
+    public void RegisterChamberZombie(ZombieEnemy z)
+    {
+        if (z != null && !spawnedZombies.Contains(z))
+        {
+            spawnedZombies.Add(z);
+        }
+    }
+
+    public void NotifyZombieKilled()
+    {
+        if (!isReturnPortal || !isChallengeActive) return;
+
+        killsInCurrentWave++;
+        int remaining = Mathf.Max(0, waveZombieCount - killsInCurrentWave);
+
+        if (remaining <= 0 && !isReturnUnlocked)
+        {
+            isChallengeActive = false;
+            isReturnUnlocked = true;
+            if (spawnWaveRoutine != null) { StopCoroutine(spawnWaveRoutine); spawnWaveRoutine = null; }
+
+            if (portalRenderer != null) portalRenderer.color = new Color(0.30f, 1f, 0.90f, 1f);
+            if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(transform.position);
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayMapUnlockSound();
+            if (UIManager.Instance != null)
+            {
+                UIManager.Instance.UpdateRiftTimerUI(false, 0f, 0);
+                UIManager.Instance.ShowToastNotification("ALL ZOMBIES SLAIN! ENTER THE GLOWING RETURN PORTAL!", 3.2f);
+            }
+        }
+        else if (UIManager.Instance != null)
+        {
+            UIManager.Instance.UpdateRiftTimerUI(true, Mathf.Max(0f, timeRemaining), remaining);
+            UIManager.Instance.ShowToastNotification($"ZOMBIE SLAIN! {remaining} LEFT — {timeRemaining:0.0}s REMAINING!", 1.5f);
+        }
+    }
+
+    private void HandleChallengeTimeout()
+    {
+        AbortAndResetChallenge();
+
+        if (UIManager.Instance != null)
+        {
+            UIManager.Instance.UpdateRiftTimerUI(false, 0f, 0);
+            UIManager.Instance.ShowToastNotification("TIME'S UP! YOU LOST A LIFE — BACK TO CHECKPOINT!", 3.0f);
+        }
+
+        GameObject pObj = activePlayerObj != null ? activePlayerObj : GameObject.FindGameObjectWithTag("Player");
+        if (pObj != null)
+        {
+            PlayerHealth ph = pObj.GetComponent<PlayerHealth>();
+            if (ph != null)
+            {
+                ph.InstantKill(); // Deducts 1 life and returns Kip to his Checkpoint (or Game Over if 0 lives)!
+            }
+        }
+    }
+
+    public void AbortAndResetChallenge()
+    {
+        isChallengeActive = false;
+        isReturnUnlocked = false;
+        killsInCurrentWave = 0;
+        lastWarningSecond = -1;
+
+        if (spawnWaveRoutine != null)
+        {
+            StopCoroutine(spawnWaveRoutine);
+            spawnWaveRoutine = null;
+        }
+
+        for (int i = spawnedZombies.Count - 1; i >= 0; i--)
+        {
+            if (spawnedZombies[i] != null)
+            {
+                Destroy(spawnedZombies[i].gameObject);
+            }
+        }
+        spawnedZombies.Clear();
+
+        if (portalRenderer != null)
+        {
+            portalRenderer.color = new Color(0.45f, 0.25f, 0.50f, 0.55f);
+        }
+    }
+
+    private void OnTriggerEnter2D(Collider2D col) => TryWarp(col);
+    private void OnTriggerStay2D(Collider2D col) => TryWarp(col);
 
     private void TryWarp(Collider2D col)
     {
@@ -99,10 +291,10 @@ public class RiftPortal : MonoBehaviour
 
         if (!isReturnPortal)
         {
-            if (isCleared || (linkedReturnPortal != null && linkedReturnPortal.IsReturnUnlocked)) return;
-            reenterCooldown = 1.5f;
+            if (isCompleted || (linkedReturnPortal != null && linkedReturnPortal.IsCompleted)) return;
+            reenterCooldown = 1.4f;
 
-            // Warp Kip into the Zombie Rift Chamber & EQUIP Aether Blaster Gun!
+            // Warp Kip into the Zombie Rift Chamber, EQUIP Blaster, and spawn zombies from the back!
             col.transform.position = destinationPos;
             if (rb != null) rb.linearVelocity = Vector2.zero;
             pc.EquipBlaster(true);
@@ -115,36 +307,33 @@ public class RiftPortal : MonoBehaviour
             if (AudioManager.Instance != null) AudioManager.Instance.PlayRiftWarpSound();
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(destinationPos);
 
-            int count = (linkedReturnPortal != null) ? linkedReturnPortal.CountAliveZombies() : 0;
-            if (UIManager.Instance != null)
+            if (linkedReturnPortal != null)
             {
-                UIManager.Instance.ShowToastNotification($"ZOMBIE RIFT! PRESS [F / CLICK] TO SHOOT ALL {count} ZOMBIES!", 3.6f);
-            }
-            // Mark completed only once all chamber zombies are dead (so dying inside lets Kip re-enter!)
-            if (count <= 0)
-            {
-                isCleared = true;
-                if (portalRenderer != null) portalRenderer.color = new Color(0.35f, 0.95f, 0.85f, 0.35f);
+                linkedReturnPortal.BeginRiftChallenge(col.gameObject);
             }
         }
         else
         {
-            int alive = CountAliveZombies();
-            if (alive > 0 && !isReturnUnlocked)
+            if (!isReturnUnlocked)
             {
                 if (toastCooldown <= 0f)
                 {
-                    toastCooldown = 2.0f;
+                    toastCooldown = 1.8f;
+                    int rem = Mathf.Max(1, waveZombieCount - killsInCurrentWave);
                     if (UIManager.Instance != null)
                     {
-                        UIManager.Instance.ShowToastNotification($"RIFT SEALED! KILL {alive} MORE ZOMBIE(S) WITH [F / CLICK] TO RETURN!", 2.4f);
+                        UIManager.Instance.ShowToastNotification($"PORTAL SEALED! KILL {rem} MORE ZOMBIE(S) WITH [F / CLICK]!", 2.0f);
                     }
                     if (AudioManager.Instance != null) AudioManager.Instance.PlayImpactSound();
                 }
                 return;
             }
 
+            // CHALLENGE COMPLETED! Return Kip to the main level & REMOVE the Entry Rift Portal from the game!
             reenterCooldown = 1.5f;
+            isCompleted = true;
+            isChallengeActive = false;
+
             col.transform.position = destinationPos;
             if (rb != null) rb.linearVelocity = Vector2.zero;
             pc.EquipBlaster(false);
@@ -152,13 +341,25 @@ public class RiftPortal : MonoBehaviour
             if (CameraController.Instance != null)
             {
                 CameraController.Instance.RestoreDefaultBounds(destinationPos);
-                CameraController.Instance.Shake(0.26f, 0.18f);
+                CameraController.Instance.Shake(0.28f, 0.20f);
             }
             if (AudioManager.Instance != null) AudioManager.Instance.PlayRiftWarpSound();
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(destinationPos);
+
+            // Permanently remove the Entry Rift Portal ONLY now that the player finished the challenge!
+            if (linkedEntryPortal != null)
+            {
+                if (ParticleFXManager.Instance != null)
+                {
+                    ParticleFXManager.Instance.PlayPortalOpenBurst(linkedEntryPortal.transform.position);
+                }
+                Destroy(linkedEntryPortal.gameObject);
+            }
+
             if (UIManager.Instance != null)
             {
-                UIManager.Instance.ShowToastNotification("RETURNED TO THE CAVERN! KEEP PUSHING FORWARD!", 2.4f);
+                UIManager.Instance.UpdateRiftTimerUI(false, 0f, 0);
+                UIManager.Instance.ShowToastNotification("RIFT CHALLENGE CONQUERED! PORTAL SEALED & REMOVED!", 2.8f);
             }
         }
     }

@@ -299,8 +299,8 @@ public static class Project3SceneBuilder
 
         GameObject blasterGo = new GameObject("AetherBlasterVisual");
         blasterGo.transform.SetParent(visualsGo.transform);
-        blasterGo.transform.localPosition = new Vector3(0.55f, -0.02f, 0f);
-        blasterGo.transform.localScale = new Vector3(0.95f, 0.95f, 1f);
+        blasterGo.transform.localPosition = new Vector3(0.42f, -0.34f, 0f);
+        blasterGo.transform.localScale = new Vector3(0.56f, 0.56f, 1f);
         SpriteRenderer blasterSr = blasterGo.AddComponent<SpriteRenderer>();
         blasterSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Characters/Kip_AetherBlaster.png");
         blasterSr.sortingOrder = 12;
@@ -1011,7 +1011,7 @@ public static class Project3SceneBuilder
                 new Vector3(chCenterX, chFloorY + 4.2f, 0f), new Vector3(34f, 7f, 1f),
                 new Color(0.85f, 0.35f, 1f, 0.62f), 16f, 3.5f, 0.20f, 0.5f, sparkleMat, 1, true, -0.04f, true);
 
-            // 3. Return Rift Portal at the RIGHT side of the Zombie Chamber (Unlocks once all zombies die!)
+            // 3. Return Rift Portal at the RIGHT side of the Zombie Chamber (Spawns zombies from BACK on entry + 30s Timer!)
             Vector3 returnExitPos = new Vector3(entryX + 2.9f, entryFloorY + 1.05f, 0f);
             GameObject retPortalGo = new GameObject("RiftPortal_Return");
             retPortalGo.transform.SetParent(encRoot.transform);
@@ -1026,48 +1026,12 @@ public static class Project3SceneBuilder
             retCol.size = new Vector2(1.5f, 2.5f);
 
             RiftPortal retPortal = retPortalGo.AddComponent<RiftPortal>();
-            SerializedObject retSo = new SerializedObject(retPortal);
-            retSo.FindProperty("isReturnPortal").boolValue = true;
-            retSo.FindProperty("destinationPos").vector3Value = returnExitPos;
-            retSo.FindProperty("portalRenderer").objectReferenceValue = retSr;
-            retSo.ApplyModifiedProperties();
 
             LevelBuilder.CreateOrbitalVortexParticles(retPortalGo.transform, "ReturnRiftVortex", Vector3.zero,
                 new Color(0.35f, 1f, 0.92f, 0.85f), 14f, 1.2f, 0.22f, 0.60f, 4.0f, sparkleMat, 5, true);
 
-            // 4. Spawn Animated Cavern Zombies inside the Chamber (wired to retPortal!)
-            int zombieHp = isL3 ? 3 : (chamberIndex == 1 ? 2 : 3);
-            for (int z = 0; z < zombieCount; z++)
-            {
-                float frac = (z + 1f) / (zombieCount + 1f);
-                float zx = Mathf.Lerp(chMinX + 8.0f, chMaxX - 4.5f, frac);
-                GameObject zObj = new GameObject($"CavernZombie_{name}_{z + 1}");
-                zObj.transform.SetParent(encRoot.transform);
-                zObj.transform.position = new Vector3(zx, chFloorY + 0.94f, 0f);
-                zObj.transform.localScale = new Vector3(0.84f, 0.84f, 1f);
-                SpriteRenderer zSr = zObj.AddComponent<SpriteRenderer>();
-                zSr.sprite = zombieFrames[0];
-                zSr.sortingOrder = 6;
-                addFrameAnimator(zObj, zSr, zombieFrames, 7.5f, true, false, false);
-
-                BoxCollider2D zCol = zObj.AddComponent<BoxCollider2D>();
-                zCol.isTrigger = true;
-                zCol.size = new Vector2(1.15f, 1.90f);
-
-                ZombieEnemy ze = zObj.AddComponent<ZombieEnemy>();
-                SerializedObject zeSo = new SerializedObject(ze);
-                zeSo.FindProperty("maxHealth").intValue = zombieHp;
-                zeSo.FindProperty("moveSpeed").floatValue = zombieSpeed + (z % 2) * 0.35f;
-                zeSo.FindProperty("patrolMinX").floatValue = chMinX + 2.2f;
-                zeSo.FindProperty("patrolMaxX").floatValue = chMaxX - 2.2f;
-                zeSo.FindProperty("chaseRange").floatValue = 18.0f;
-                zeSo.FindProperty("contactDamage").intValue = 1;
-                zeSo.FindProperty("spriteRenderer").objectReferenceValue = zSr;
-                zeSo.FindProperty("linkedReturnPortal").objectReferenceValue = retPortal;
-                zeSo.ApplyModifiedProperties();
-            }
-
-            // 5. Entry Rift Portal on the Main Level Path!
+            // 4. Entry Rift Portal on the Main Level Path (Removed ONLY after Kip completes the challenge!)
+            // ZERO zombies are pre-spawned here — they spawn dynamically from the BACK the instant Kip enters!
             Vector3 chamberSpawnPos = new Vector3(chMinX + 2.8f, chFloorY + 1.15f, 0f);
             GameObject entryGo = new GameObject($"RiftPortal_Entry_{name}");
             entryGo.transform.SetParent(encRoot.transform);
@@ -1090,6 +1054,22 @@ public static class Project3SceneBuilder
             entSo.FindProperty("linkedReturnPortal").objectReferenceValue = retPortal;
             entSo.FindProperty("portalRenderer").objectReferenceValue = entrySr;
             entSo.ApplyModifiedProperties();
+
+            // Wire dynamic back-spawning wave, 3-hit zombie HP, 30-second countdown timer & linkedEntryPortal onto Return Portal!
+            SerializedObject retSo = new SerializedObject(retPortal);
+            retSo.FindProperty("isReturnPortal").boolValue = true;
+            retSo.FindProperty("destinationPos").vector3Value = returnExitPos;
+            retSo.FindProperty("linkedEntryPortal").objectReferenceValue = entryPortal;
+            retSo.FindProperty("portalRenderer").objectReferenceValue = retSr;
+            AssignSpriteArray(retSo.FindProperty("zombieFrames"), zombieFrames);
+            retSo.FindProperty("waveZombieCount").intValue = zombieCount;
+            retSo.FindProperty("waveZombieHp").intValue = 3; // Exactly 3 gun hits to kill each zombie!
+            retSo.FindProperty("waveZombieSpeed").floatValue = zombieSpeed;
+            retSo.FindProperty("challengeTimeLimit").floatValue = 30.0f; // 30-second high-pressure survival timer!
+            retSo.FindProperty("chamberMinX").floatValue = chMinX;
+            retSo.FindProperty("chamberMaxX").floatValue = chMaxX;
+            retSo.FindProperty("chamberFloorY").floatValue = chFloorY;
+            retSo.ApplyModifiedProperties();
 
             LevelBuilder.CreateOrbitalVortexParticles(entryGo.transform, "EntryRiftVortex", Vector3.zero,
                 new Color(0.88f, 0.25f, 1f, 0.92f), 20f, 1.3f, 0.24f, 0.65f, 4.4f, sparkleMat, 5, true);
@@ -1156,7 +1136,7 @@ public static class Project3SceneBuilder
             createStonePlatform(101.0f, 3.8f, 14, "L2_ZombieRift1Deck", true, true);          // X=[92.6 .. 109.4]
             createTutorial(94.2f, 3.8f, "ZOMBIE RIFT PORTAL + BLASTER",
                 "Step into the swirling Purple Rift! Kip equips his Aether Blaster [F / Left-Click] — slay ALL zombies inside to return!");
-            createZombieRiftEncounter(99.0f, 3.8f, 1, 4, 2.5f, "L2_Rift1");
+            createZombieRiftEncounter(99.0f, 3.8f, 1, 5, 3.1f, "L2_Rift1");
             createCrystal(106.5f, 5.0f);
 
             // SECTION 4 (X: 112 .. 166): Moving Conduits, Acid Pools, Sentries & Headwind Ridge
@@ -1195,7 +1175,7 @@ public static class Project3SceneBuilder
 
             createStonePlatform(205.0f, 4.6f, 16, "L2_ZombieRift2Deck", true, true);          // X=[195.4 .. 214.6]
             createCrawler(199.0f, 4.6f, 2.2f, 3.1f);
-            createZombieRiftEncounter(205.5f, 4.6f, 2, 5, 2.9f, "L2_Rift2");
+            createZombieRiftEncounter(205.5f, 4.6f, 2, 6, 3.4f, "L2_Rift2");
             createCrystal(212.0f, 5.8f);
 
             // SECTION 6 (X: 217 .. 272): High-Speed Conduit Gauntlet + Updraft + Pre-Boss Trial
@@ -1284,7 +1264,7 @@ public static class Project3SceneBuilder
             createStonePlatform(118.0f, 4.2f, 15, "L3_ZombieRift1Deck", true, true);          // X=[109.0 .. 127.0]
             createTutorial(111.0f, 4.2f, "ABYSSAL ZOMBIE RIFT #1",
                 "Enter the Purple Rift and blast ALL 5 Armored Cavern Zombies with [F / Click] to unlock the Return Portal!");
-            createZombieRiftEncounter(116.5f, 4.2f, 1, 5, 3.0f, "L3_Rift1");
+            createZombieRiftEncounter(116.5f, 4.2f, 1, 6, 3.5f, "L3_Rift1");
             createCrystal(124.2f, 5.6f);
 
             // SECTION 4 (X: 130 .. 196): Vertical Sky-Flight Ascent + Moving Conduits + Wind Updrafts!
@@ -1326,7 +1306,7 @@ public static class Project3SceneBuilder
 
             createStonePlatform(248.0f, 4.8f, 16, "L3_ZombieRift2Deck", true, true);          // X=[238.4 .. 257.6]
             createCrawler(242.0f, 4.8f, 2.2f, 3.5f);
-            createZombieRiftEncounter(248.0f, 4.8f, 2, 6, 3.3f, "L3_Rift2");
+            createZombieRiftEncounter(248.0f, 4.8f, 2, 7, 3.8f, "L3_Rift2");
             createCrystal(254.8f, 6.2f);
 
             // SECTION 6 (X: 260 .. 328): Final Obsidian Gauntlet + Checkpoint #3!

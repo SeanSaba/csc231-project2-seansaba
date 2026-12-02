@@ -9,11 +9,11 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider2D))]
 public class ZombieEnemy : MonoBehaviour
 {
-    [SerializeField] private int maxHealth = 2;
+    [SerializeField] private int maxHealth = 3;
     [SerializeField] private float moveSpeed = 2.6f;
     [SerializeField] private float patrolMinX = -5f;
     [SerializeField] private float patrolMaxX = 5f;
-    [SerializeField] private float chaseRange = 9.5f;
+    [SerializeField] private float chaseRange = 42.0f;
     [SerializeField] private int contactDamage = 1;
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private RiftPortal linkedReturnPortal;
@@ -27,7 +27,7 @@ public class ZombieEnemy : MonoBehaviour
 
     public bool IsDefeated => isDefeated;
 
-    public void Configure(float minX, float maxX, int hp, float speed, Action onDefeated)
+    public void Configure(float minX, float maxX, int hp, float speed, Action onDefeated, RiftPortal returnPortal = null)
     {
         patrolMinX = minX;
         patrolMaxX = maxX;
@@ -35,6 +35,10 @@ public class ZombieEnemy : MonoBehaviour
         currentHealth = maxHealth;
         moveSpeed = speed;
         onDefeatedCallback = onDefeated;
+        if (returnPortal != null)
+        {
+            linkedReturnPortal = returnPortal;
+        }
     }
 
     private void Awake()

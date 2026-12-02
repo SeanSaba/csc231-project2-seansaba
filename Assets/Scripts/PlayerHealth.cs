@@ -88,6 +88,7 @@ public class PlayerHealth : MonoBehaviour
 
     private void Die()
     {
+        RiftPortal.AbortAllActiveChallenges();
         if (ParticleFXManager.Instance != null)
         {
             ParticleFXManager.Instance.PlayDeathBurst(transform.position);

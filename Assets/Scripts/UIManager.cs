@@ -103,6 +103,8 @@ public class UIManager : MonoBehaviour
     private GameObject flightBarRow;
     private Image flightBarFill;
     private GameObject blasterBadge;
+    private GameObject riftTimerBanner;
+    private Text riftTimerText;
     private Text levelTagText;
 
     private PlayerController cachedPlayer;
@@ -475,6 +477,16 @@ public class UIManager : MonoBehaviour
         bossHealthFill.color = new Color(1f, 0.56f, 0.14f);
         bossHealthPanel.SetActive(false);
 
+        // Zombie Rift 30-Second High-Pressure Countdown Banner (top-center corridor, zero overlap!)
+        riftTimerBanner = CreateOrnatePanel("RiftTimerBanner", hudRoot.transform, bossFrameSpr, new Color(0.92f, 0.72f, 1f, 1f), 2.8f,
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(62f, -12f), new Vector2(560f, 88f), new Vector2(0.5f, 1f));
+        riftTimerText = CreateOutlinedText("RiftTimerText", riftTimerBanner.transform, "RIFT CHALLENGE: 30.0s  |  ZOMBIES: 4", 20, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
+            Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-92f, -12f), new Vector2(0.5f, 0.5f), 2.2f);
+        riftTimerText.resizeTextForBestFit = true;
+        riftTimerText.resizeTextMinSize = 14;
+        riftTimerText.resizeTextMaxSize = 22;
+        riftTimerBanner.SetActive(false);
+
         // Toast Banner — centered cleanly in open corridor at X=+62 below Tutorial/BossHealth (spans [412 .. 992], ZERO overlap with TopLeftHUD!)
         toastBanner = CreateOrnatePanel("ToastBanner", hudRoot.transform, ribbonFrameSpr, Color.white, 3.0f,
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(62f, -114f), new Vector2(580f, 52f), new Vector2(0.5f, 1f));
@@ -741,6 +753,27 @@ public class UIManager : MonoBehaviour
     public void SetBlasterEquippedUI(bool equipped)
     {
         if (blasterBadge != null) blasterBadge.SetActive(equipped);
+    }
+
+    public void UpdateRiftTimerUI(bool visible, float secondsRemaining, int zombiesRemaining)
+    {
+        if (riftTimerBanner == null) return;
+        riftTimerBanner.SetActive(visible);
+        if (!visible || riftTimerText == null) return;
+
+        bool urgent = secondsRemaining <= 10.0f;
+        riftTimerText.text = $"RIFT TIMER: {secondsRemaining:0.0}s   |   ZOMBIES LEFT: {zombiesRemaining}";
+        if (urgent)
+        {
+            float flash = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 16f);
+            riftTimerText.color = Color.Lerp(new Color(1f, 0.25f, 0.20f), Color.white, flash * 0.45f);
+            riftTimerBanner.transform.localScale = Vector3.one * (1f + flash * 0.045f);
+        }
+        else
+        {
+            riftTimerText.color = new Color(1f, 0.86f, 0.32f);
+            riftTimerBanner.transform.localScale = Vector3.one;
+        }
     }
 
     public void ShowWinScreen(float time, int collected, int total)

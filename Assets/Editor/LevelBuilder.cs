@@ -190,8 +190,8 @@ public static class LevelBuilder
             // Attach Aether Blaster Visual (hidden by default; shown automatically inside Zombie Rift Chambers / L3 Boss!)
             GameObject blasterGo = new GameObject("AetherBlasterVisual");
             blasterGo.transform.SetParent(visualsGo.transform);
-            blasterGo.transform.localPosition = new Vector3(0.55f, -0.02f, 0f);
-            blasterGo.transform.localScale = new Vector3(0.95f, 0.95f, 1f);
+            blasterGo.transform.localPosition = new Vector3(0.42f, -0.34f, 0f);
+            blasterGo.transform.localScale = new Vector3(0.56f, 0.56f, 1f);
             SpriteRenderer blasterSr = blasterGo.AddComponent<SpriteRenderer>();
             blasterSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Characters/Kip_AetherBlaster.png");
             blasterSr.sortingOrder = 12;

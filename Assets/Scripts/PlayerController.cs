@@ -74,6 +74,10 @@ public class PlayerController : MonoBehaviour
     private float flightSoundTimer;
     private bool hasBlasterEquipped;
     private float fireTimer;
+    private float blasterRecoil;
+    private float blasterBobTimer;
+    private SpriteRenderer muzzleFlashRenderer;
+    private float muzzleFlashTimer;
     private float jumpLockoutTimer;
     private float bounceLockTimer;
     private int facingDirection = 1;
@@ -315,6 +319,19 @@ public class PlayerController : MonoBehaviour
         }
 
         if (fireTimer > 0f) fireTimer -= Time.deltaTime;
+        if (blasterRecoil > 0f) blasterRecoil = Mathf.MoveTowards(blasterRecoil, 0f, Time.deltaTime * 6.5f);
+        if (muzzleFlashTimer > 0f)
+        {
+            muzzleFlashTimer -= Time.deltaTime;
+            if (muzzleFlashRenderer != null)
+            {
+                float t = Mathf.Clamp01(muzzleFlashTimer / 0.085f);
+                muzzleFlashRenderer.enabled = (t > 0.01f);
+                muzzleFlashRenderer.transform.localScale = Vector3.one * Mathf.Lerp(1.35f, 0.65f, 1f - t);
+                muzzleFlashRenderer.color = new Color(0.75f, 1f, 1f, t);
+            }
+        }
+        blasterBobTimer += Time.deltaTime * (Mathf.Abs(horizontalInput) > 0.1f && isGrounded ? 12f : 3.2f);
         if (flightSoundTimer > 0f) flightSoundTimer -= Time.deltaTime;
 
         jumpBufferCounter -= Time.deltaTime;
@@ -464,28 +481,85 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    private void EnsureMuzzleFlashVisual()
+    {
+        if (muzzleFlashRenderer != null || blasterRenderer == null) return;
+
+        GameObject mfGo = new GameObject("BlasterMuzzleFlash");
+        mfGo.transform.SetParent(blasterRenderer.transform);
+        mfGo.transform.localPosition = new Vector3(0.72f, 0.08f, 0f);
+        muzzleFlashRenderer = mfGo.AddComponent<SpriteRenderer>();
+        muzzleFlashRenderer.sortingOrder = 14;
+        muzzleFlashRenderer.enabled = false;
+
+        // Crisp procedural glowing cyan-white 6-point plasma muzzle burst sprite!
+        int sz = 32;
+        Texture2D tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;
+        float c = (sz - 1) * 0.5f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float dx = (x - c) / c;
+                float dy = (y - c) / c;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float ang = Mathf.Atan2(dy, dx);
+                float rays = 0.65f + 0.35f * Mathf.Abs(Mathf.Cos(ang * 3f));
+                float alpha = Mathf.Clamp01(1f - r / rays);
+                if (alpha > 0.08f)
+                {
+                    Color col = Color.Lerp(new Color(0.15f, 0.95f, 1f, alpha), new Color(1f, 1f, 0.92f, alpha), Mathf.Clamp01(1f - r * 1.4f));
+                    tex.SetPixel(x, y, col);
+                }
+                else
+                {
+                    tex.SetPixel(x, y, Color.clear);
+                }
+            }
+        }
+        tex.Apply();
+        muzzleFlashRenderer.sprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+    }
+
     private void FireBlaster()
     {
         if (!hasBlasterEquipped || fireTimer > 0f) return;
         fireTimer = fireCooldown;
+        blasterRecoil = 1.0f;
 
-        Vector3 muzzle = transform.position + new Vector3(facingDirection * 0.68f, 0.04f, 0f);
+        EnsureMuzzleFlashVisual();
+        if (muzzleFlashRenderer != null)
+        {
+            muzzleFlashRenderer.transform.localPosition = new Vector3(facingDirection * 0.68f, 0.08f, 0f);
+            muzzleFlashRenderer.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 90f));
+            muzzleFlashRenderer.enabled = true;
+            muzzleFlashTimer = 0.085f;
+        }
+
+        // Fire plasma bolt cleanly from the exact barrel tip of Kip's held pistol!
+        Vector3 muzzle = (blasterRenderer != null)
+            ? blasterRenderer.transform.position + new Vector3(facingDirection * 0.42f, 0.05f, 0f)
+            : transform.position + new Vector3(facingDirection * 0.62f, -0.22f, 0f);
+
         GameObject boltGo = new GameObject("AetherBlasterBolt");
         boltGo.transform.position = muzzle;
-        boltGo.transform.localScale = new Vector3(0.75f, 0.75f, 1f);
+        boltGo.transform.localScale = new Vector3(0.78f, 0.78f, 1f);
 
         SpriteRenderer bsr = boltGo.AddComponent<SpriteRenderer>();
-        bsr.sortingOrder = 12;
+        bsr.sortingOrder = 13;
+        boltGo.AddComponent<Rigidbody2D>();
         CircleCollider2D col = boltGo.AddComponent<CircleCollider2D>();
         col.isTrigger = true;
-        col.radius = 0.28f;
+        col.radius = 0.34f;
 
         PlayerBlasterBolt bolt = boltGo.AddComponent<PlayerBlasterBolt>();
         bolt.Launch(new Vector2(facingDirection, 0f), 22f, blasterBoltSprite, 1);
 
         if (AudioManager.Instance != null) AudioManager.Instance.PlayGunShootSound();
         if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.EmitDashTrail(muzzle);
-        ApplySquash(0.92f, 1.06f);
+        if (CameraController.Instance != null) CameraController.Instance.Shake(0.06f, 0.07f);
+        ApplySquash(0.94f, 1.05f);
     }
 
     private void HandleDash()
@@ -604,7 +678,13 @@ public class PlayerController : MonoBehaviour
         if (blasterRenderer != null)
         {
             blasterRenderer.flipX = (facingDirection < 0);
-            blasterRenderer.transform.localPosition = new Vector3(facingDirection * 0.44f, -0.06f, 0f);
+            float kickBack = blasterRecoil * 0.18f;
+            float runBob = Mathf.Sin(blasterBobTimer) * (Mathf.Abs(horizontalInput) > 0.1f && isGrounded ? 0.045f : 0.015f);
+            // Realistic brass-gauntlet hand placement (right at Kip's outstretched hand!) + crisp recoil kickback & muzzle climb!
+            blasterRenderer.transform.localPosition = new Vector3(facingDirection * (0.42f - kickBack), -0.34f + runBob + blasterRecoil * 0.05f, 0f);
+            blasterRenderer.transform.localScale = new Vector3(0.56f, 0.56f, 1f);
+            blasterRenderer.transform.localRotation = Quaternion.Euler(0f, 0f, facingDirection * (blasterRecoil * 24f));
+            blasterRenderer.color = Color.Lerp(Color.white, new Color(0.68f, 1f, 1f, 1f), blasterRecoil);
         }
 
         // If an Animator controller is actively driving sprites, let it handle frame swapping
