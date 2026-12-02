@@ -1418,11 +1418,12 @@ public static class LevelBuilder
                 bool isParticle = path.Contains("/Particles/") || path.Contains("\\Particles\\");
                 bool isUI = path.Contains("/UI/") || path.Contains("\\UI\\");
                 bool isAcid = path.Contains("AcidPool_Frame");
+                bool isTiled = isAcid || path.Contains("Foundation_") || path.Contains("FloatingLedge") || path.Contains("L3_Platform_Mid") || path.Contains("L2_Platform_Mid");
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spritePixelsPerUnit = 100;
                 importer.maxTextureSize = 2048;
                 importer.filterMode = (isParticle || isAcid || isUI) ? FilterMode.Bilinear : FilterMode.Point;
-                importer.wrapMode = isAcid ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                importer.wrapMode = isTiled ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.alphaIsTransparency = true;
 
@@ -1533,9 +1534,11 @@ public static class LevelBuilder
         BuildScene();
         CaptureVerificationScreenshots();
 
+        Project3SceneBuilder.SkipImporters = true;
         Project3SceneBuilder.BuildLevel2Scene();
         Project3SceneBuilder.BuildLevel3Scene();
         Project3SceneBuilder.BuildWorldMapScene();
+        Project3SceneBuilder.SkipImporters = false;
 
         string[] allScenes = new[]
         {

@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1249821024
+--- !u!1 &21751387
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,10 +127,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1249821028}
-  - component: {fileID: 1249821027}
-  - component: {fileID: 1249821026}
-  - component: {fileID: 1249821025}
+  - component: {fileID: 21751391}
+  - component: {fileID: 21751390}
+  - component: {fileID: 21751389}
+  - component: {fileID: 21751388}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -138,21 +138,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &1249821025
+--- !u!81 &21751388
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1249821024}
+  m_GameObject: {fileID: 21751387}
   m_Enabled: 1
---- !u!114 &1249821026
+--- !u!114 &21751389
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1249821024}
+  m_GameObject: {fileID: 21751387}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
@@ -190,13 +190,13 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
---- !u!20 &1249821027
+--- !u!20 &21751390
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1249821024}
+  m_GameObject: {fileID: 21751387}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -241,13 +241,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &1249821028
+--- !u!4 &21751391
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1249821024}
+  m_GameObject: {fileID: 21751387}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -10}
@@ -256,7 +256,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1858739101
+--- !u!1 &1017476768
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -264,9 +264,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1858739104}
-  - component: {fileID: 1858739103}
-  - component: {fileID: 1858739102}
+  - component: {fileID: 1017476771}
+  - component: {fileID: 1017476770}
+  - component: {fileID: 1017476769}
   m_Layer: 0
   m_Name: WorldMapManagers
   m_TagString: Untagged
@@ -274,13 +274,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1858739102
+--- !u!114 &1017476769
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1858739101}
+  m_GameObject: {fileID: 1017476768}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7e0f8928e01e5ab4197be2f84b3dc1e6, type: 3}
@@ -295,14 +295,21 @@ MonoBehaviour:
   ribbonFrameTex: {fileID: 2800000, guid: 2f1c395b1e0b6f94ba26aa5f58e1be80, type: 3}
   padlockTex: {fileID: 2800000, guid: 025ddb482c6113f41a55ddda42dc3b31, type: 3}
   kipMarkerTex: {fileID: 2800000, guid: 02580e8c918fac246ac10a18c9682a3d, type: 3}
+  kipIdleTextures:
+  - {fileID: 2800000, guid: 02580e8c918fac246ac10a18c9682a3d, type: 3}
+  - {fileID: 2800000, guid: 9610e9d60a14af4479b2a9f99e646e84, type: 3}
+  - {fileID: 2800000, guid: 93fc1a04cebc79243b4f8c55cf54091a, type: 3}
+  - {fileID: 2800000, guid: 1b29672e19aae004891c76f7078893dc, type: 3}
+  kipJumpTex: {fileID: 2800000, guid: 1a2a1554f7d333247a77dbc4a697a694, type: 3}
+  kipFallTex: {fileID: 2800000, guid: aedd182d3815ef34aa1cc5529434f824, type: 3}
   dashIconTex: {fileID: 2800000, guid: 13d4a46db582d9b45a65f150e78a461b, type: 3}
---- !u!114 &1858739103
+--- !u!114 &1017476770
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1858739101}
+  m_GameObject: {fileID: 1017476768}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e86648f1b1e31ab42ba30f8438952ceb, type: 3}
@@ -320,7 +327,7 @@ MonoBehaviour:
   playerDeathClip: {fileID: 8300000, guid: d6d635f4575250c48a8952633fd7d700, type: 3}
   checkpointClip: {fileID: 8300000, guid: 8b4d800eb1981a7408f194bedef76aed, type: 3}
   winClip: {fileID: 8300000, guid: 54459b8773d07264eaeef30c98cca9b6, type: 3}
-  musicLoopClip: {fileID: 8300000, guid: 8a2db875dd716b54eb0200bda2e47b26, type: 3}
+  musicLoopClip: {fileID: 8300000, guid: 1c7439802f07c0341bc6654f678d34d2, type: 3}
   musicPeaceLoopClip: {fileID: 8300000, guid: bf5a65daca4533843a5c8694e082e9c8, type: 3}
   jumpPeaceClip: {fileID: 8300000, guid: f82bc175def82ed4aa6dee0dc10777d0, type: 3}
   landPeaceClip: {fileID: 8300000, guid: 1672dca7401d2484387b0aa3160993ad, type: 3}
@@ -338,13 +345,13 @@ MonoBehaviour:
   windWhooshClip: {fileID: 8300000, guid: 715ce03c225050842901c62cb32fa76b, type: 3}
   flightHumClip: {fileID: 8300000, guid: 668b1c7a7f7590e4f81755f317c3a983, type: 3}
   mapUnlockClip: {fileID: 8300000, guid: 26e7ff523a522a941829b841ce7a071e, type: 3}
---- !u!4 &1858739104
+--- !u!4 &1017476771
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1858739101}
+  m_GameObject: {fileID: 1017476768}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -357,5 +364,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1249821028}
-  - {fileID: 1858739104}
+  - {fileID: 21751391}
+  - {fileID: 1017476771}

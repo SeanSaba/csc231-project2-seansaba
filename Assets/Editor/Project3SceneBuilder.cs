@@ -15,13 +15,18 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class Project3SceneBuilder
 {
+    internal static bool SkipImporters = false;
+
     [MenuItem("Tools/Build World Map Scene")]
     public static void BuildWorldMapScene()
     {
         if (!Directory.Exists("Assets/Scenes")) Directory.CreateDirectory("Assets/Scenes");
-        AssetDatabase.Refresh();
-        LevelBuilder.ConfigureSpriteImporters();
-        LevelBuilder.ConfigureAudioImporters();
+        if (!SkipImporters)
+        {
+            AssetDatabase.Refresh();
+            LevelBuilder.ConfigureSpriteImporters();
+            LevelBuilder.ConfigureAudioImporters();
+        }
 
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -38,10 +43,10 @@ public static class Project3SceneBuilder
         camGo.AddComponent<AudioListener>();
         camGo.transform.position = new Vector3(0f, 0f, -10f);
 
-        // AudioManager (persists separate Music & SFX settings + plays Map Unlock & UI SFX)
+        // AudioManager (persists separate Music & SFX settings + plays pleasant World Map soundtrack & Map Unlock SFX!)
         GameObject mgrGo = new GameObject("WorldMapManagers");
         AudioManager am = mgrGo.AddComponent<AudioManager>();
-        WireAudioManager(am);
+        WireAudioManager(am, "Assets/Audio/music_worldmap.wav");
 
         // WorldMapController (Title Screen + Interactive 3-Node Map + Settings + Grand Finale)
         WorldMapController wmc = mgrGo.AddComponent<WorldMapController>();
@@ -55,6 +60,14 @@ public static class Project3SceneBuilder
         wSo.FindProperty("ribbonFrameTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/UI_RibbonFrame.png");
         wSo.FindProperty("padlockTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/UI_Padlock.png");
         wSo.FindProperty("kipMarkerTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Characters/Kip_Idle_0.png");
+        wSo.FindProperty("kipJumpTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Characters/Kip_Jump_1.png");
+        wSo.FindProperty("kipFallTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Characters/Kip_Fall_1.png");
+        SerializedProperty idleTexProp = wSo.FindProperty("kipIdleTextures");
+        idleTexProp.arraySize = 4;
+        for (int i = 0; i < 4; i++)
+        {
+            idleTexProp.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Sprites/Characters/Kip_Idle_{i}.png");
+        }
         wSo.FindProperty("dashIconTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/DashIcon.png");
         wSo.ApplyModifiedProperties();
 
@@ -75,7 +88,7 @@ public static class Project3SceneBuilder
         BuildExtendedLevel(3);
     }
 
-    private static void WireAudioManager(AudioManager am)
+    private static void WireAudioManager(AudioManager am, string customMusicPath)
     {
         SerializedObject amSo = new SerializedObject(am);
         amSo.FindProperty("jumpClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_jump.wav");
@@ -87,7 +100,7 @@ public static class Project3SceneBuilder
         amSo.FindProperty("playerDeathClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_player_death.wav");
         amSo.FindProperty("checkpointClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_checkpoint.wav");
         amSo.FindProperty("winClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_win.wav");
-        amSo.FindProperty("musicLoopClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/music_loop.wav");
+        amSo.FindProperty("musicLoopClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(customMusicPath);
         amSo.FindProperty("musicPeaceLoopClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/music_peace_loop.wav");
         amSo.FindProperty("jumpPeaceClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_jump_peace.wav");
         amSo.FindProperty("landPeaceClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_land_peace.wav");
@@ -117,9 +130,12 @@ public static class Project3SceneBuilder
         if (!Directory.Exists("Assets/Scenes")) Directory.CreateDirectory("Assets/Scenes");
         if (!Directory.Exists("Assets/Animations")) Directory.CreateDirectory("Assets/Animations");
 
-        AssetDatabase.Refresh();
-        LevelBuilder.ConfigureSpriteImporters();
-        LevelBuilder.ConfigureAudioImporters();
+        if (!SkipImporters)
+        {
+            AssetDatabase.Refresh();
+            LevelBuilder.ConfigureSpriteImporters();
+            LevelBuilder.ConfigureAudioImporters();
+        }
 
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -187,14 +203,22 @@ public static class Project3SceneBuilder
         uiSo.FindProperty("livesIconTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/LivesIcon.png");
         uiSo.ApplyModifiedProperties();
 
-        WireAudioManager(am);
+        WireAudioManager(am, isL3 ? "Assets/Audio/music_level3_abyssal.wav" : "Assets/Audio/music_level2_gale.wav");
 
-        // 3. Parallax Cavern Background (Themed per Level!)
-        Sprite bgSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Cavern_Background.png");
+        // 3. Dedicated Bespoke Themed Parallax Background + Level-Specific Ground/Foundation Art!
+        Sprite bgSprite = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/BG_Level3_AbyssalCitadel.png"
+                 : "Assets/Sprites/Environment/BG_Level2_GaleRift.png");
+        if (bgSprite == null) bgSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Cavern_Background.png");
+
         Sprite wallArchSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Wall_AncientStone.png");
-        Sprite foundationSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Foundation_DarkStone.png");
-        Color bgTint = isL3 ? new Color(0.84f, 0.44f, 0.48f, 1f) : new Color(0.56f, 0.50f, 0.88f, 1f);
-        Color stoneTint = isL3 ? new Color(0.95f, 0.80f, 0.80f, 1f) : new Color(0.84f, 0.86f, 1.0f, 1f);
+        Sprite foundationSprite = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Foundation_ObsidianMagma.png"
+                 : "Assets/Sprites/Environment/L2_Foundation_VioletStone.png");
+        if (foundationSprite == null) foundationSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Foundation_DarkStone.png");
+
+        Color bgTint = isL3 ? new Color(0.96f, 0.90f, 0.88f, 1f) : new Color(0.92f, 0.90f, 1.0f, 1f);
+        Color stoneTint = Color.white; // Preserve full crisp 16-bit detail of our bespoke L2 & L3 tilesets!
 
         GameObject bgParent = new GameObject("Backgrounds");
         if (bgSprite != null)
@@ -209,7 +233,7 @@ public static class Project3SceneBuilder
             int panelCount = isL3 ? 22 : 18;
             for (int i = 0; i < panelCount; i++)
             {
-                GameObject bgObj = new GameObject($"Cavern_BG_{i}");
+                GameObject bgObj = new GameObject($"Themed_BG_{i}");
                 bgObj.transform.SetParent(farLayer.transform);
                 bgObj.transform.position = new Vector3(-16f + (i * 27.5f), isL3 ? 5.6f : 4.2f, 20f);
                 bgObj.transform.localScale = new Vector3(2.0f, isL3 ? 2.85f : 2.45f, 1f);
@@ -219,6 +243,20 @@ public static class Project3SceneBuilder
                 sr.sortingOrder = -60;
                 sr.color = bgTint;
             }
+        }
+
+        // Level 3 Volcanic Sky Falling Fire-Rocks (Atmospheric Background Meteor Shower!)
+        if (isL3)
+        {
+            GameObject meteorSpawnerGo = new GameObject("VolcanicSkyFireRocks");
+            meteorSpawnerGo.transform.SetParent(bgParent.transform);
+            BackgroundFireRocks bfr = meteorSpawnerGo.AddComponent<BackgroundFireRocks>();
+            SerializedObject bfrSo = new SerializedObject(bfr);
+            bfrSo.FindProperty("fireRockSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/L3_BgFireRock.png");
+            bfrSo.FindProperty("emberMaterial").objectReferenceValue = sparkleMat;
+            bfrSo.FindProperty("spawnInterval").floatValue = 0.65f;
+            bfrSo.FindProperty("maxActiveRocks").intValue = 16;
+            bfrSo.ApplyModifiedProperties();
         }
 
         // 4. Player Character ("Kip") + Aether Blaster + Escalated Abilities
@@ -320,14 +358,26 @@ public static class Project3SceneBuilder
         GameObject riftsParent = new GameObject("ZombieRifts"); riftsParent.transform.SetParent(levelParent.transform);
         GameObject windParent = new GameObject("WindZones"); windParent.transform.SetParent(levelParent.transform);
 
-        Sprite mossLeft = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_Moss_Left.png");
-        Sprite mossMid = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_Moss_Mid.png");
-        Sprite mossRight = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_Moss_Right.png");
+        Sprite mossLeft = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Platform_Left.png" : "Assets/Sprites/Environment/L2_Platform_Left.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_Moss_Left.png");
+        Sprite mossMid = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Platform_Mid.png" : "Assets/Sprites/Environment/L2_Platform_Mid.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_Moss_Mid.png");
+        Sprite mossRight = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Platform_Right.png" : "Assets/Sprites/Environment/L2_Platform_Right.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_Moss_Right.png");
         Sprite metalConduit = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_MetalConduit.png");
-        Sprite floatingLedge = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_FloatingLedge.png");
+        Sprite floatingLedge = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Platform_Mid.png" : "Assets/Sprites/Environment/L2_FloatingLedge.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_FloatingLedge.png");
 
-        Sprite shroomSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_GlowMushrooms.png");
-        Sprite clusterSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_CrystalCluster.png");
+        Sprite shroomSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireBrazier.png" : "Assets/Sprites/Environment/L2_Prop_RiftCrystal.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_GlowMushrooms.png");
+        Sprite clusterSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireBrazier.png" : "Assets/Sprites/Environment/L2_Prop_RiftCrystal.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_CrystalCluster.png");
         Sprite lanternSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_LanternSign.png");
 
         Sprite[] crystalFrames = LevelBuilder.LoadFrames("Assets/Sprites/Collectibles/AetherCrystal_Frame_{0}.png", 4);
@@ -446,6 +496,51 @@ public static class Project3SceneBuilder
             }
 
             if (withFoundation) createFoundation(centerX, topY - tileW + 0.06f, totalW, withArch);
+
+            // Level 3 Volcanic Citadel: Living fire & magma embers glowing directly out of EVERY ground block + blazing fire braziers!
+            if (isL3 && totalW >= 5.5f)
+            {
+                // Glowing molten fire flames & rising embers erupting from the lava-cracked ground interior!
+                LevelBuilder.CreateAmbientParticles(plat.transform, "GroundMagmaFire", new Vector3(0f, -0.10f, 0f),
+                    new Vector3(totalW * 0.84f, 0.55f, 0.1f),
+                    new Color(1f, 0.42f, 0.06f, 0.92f), Mathf.Clamp(totalW * 1.4f, 8f, 26f),
+                    1.05f, 0.34f, 1.45f, sparkleMat, 3, true, -0.35f, true);
+                LevelBuilder.CreateAmbientParticles(plat.transform, "GroundFireSparks", new Vector3(0f, 0.45f, 0f),
+                    new Vector3(totalW * 0.88f, 0.25f, 0.1f),
+                    new Color(1f, 0.82f, 0.22f, 0.88f), Mathf.Clamp(totalW * 0.9f, 5f, 16f),
+                    1.65f, 0.18f, 0.95f, sparkleMat, 4, true, -0.22f, true);
+
+                // Plant blazing Fire Braziers at the ends of major volcanic stone decks!
+                if (shroomSpr != null && totalW >= 10.0f && !name.Contains("BossArena"))
+                {
+                    float bx = totalW * 0.5f - 1.35f;
+                    foreach (float sign in new[] { -1f, 1f })
+                    {
+                        GameObject brz = new GameObject("VolcanicFireBrazier");
+                        brz.transform.SetParent(propsParent.transform);
+                        brz.transform.position = new Vector3(centerX + sign * bx, topY + 0.72f, 0f);
+                        brz.transform.localScale = new Vector3(0.82f, 0.82f, 1f);
+                        SpriteRenderer bsr = brz.AddComponent<SpriteRenderer>();
+                        bsr.sprite = shroomSpr;
+                        bsr.sortingOrder = 1;
+
+                        LevelBuilder.CreateAmbientParticles(brz.transform, "BrazierFlames", new Vector3(0f, 0.32f, 0f),
+                            new Vector3(0.55f, 0.25f, 0.1f),
+                            new Color(1f, 0.56f, 0.10f, 0.95f), 14f, 0.75f, 0.28f, 1.35f, sparkleMat, 2, true, -0.45f, true);
+                    }
+                }
+            }
+            // Level 2 Gale & Rift Catacombs: Glowing arcane rift crystals planted cleanly along major catacomb decks!
+            else if (!isL3 && shroomSpr != null && totalW >= 11.0f && !name.Contains("BossArena"))
+            {
+                GameObject cryProp = new GameObject("RiftCrystalPillar");
+                cryProp.transform.SetParent(propsParent.transform);
+                cryProp.transform.position = new Vector3(centerX - totalW * 0.5f + 1.4f, topY + 0.72f, 0f);
+                cryProp.transform.localScale = new Vector3(0.82f, 0.82f, 1f);
+                SpriteRenderer csr = cryProp.AddComponent<SpriteRenderer>();
+                csr.sprite = shroomSpr;
+                csr.sortingOrder = 1;
+            }
 
             platformSweeps.Add(new LevelBuilder.PlatformSweepBounds
             {
@@ -1379,14 +1474,23 @@ public static class Project3SceneBuilder
         AssignSpriteArray(fbSo.FindProperty("zombieMinionFrames"), zombieFrames);
         fbSo.ApplyModifiedProperties();
 
-        // Ambient Bioluminescent Spores across full level
+        // Ambient Themed Particles across full level
         int sporeCount = isL3 ? 13 : 11;
-        Color sporeColor = isL3 ? new Color(1f, 0.45f, 0.25f, 0.55f) : new Color(0.60f, 0.52f, 1f, 0.58f);
+        Color sporeColor = isL3 ? new Color(1f, 0.52f, 0.14f, 0.82f) : new Color(0.64f, 0.45f, 1f, 0.65f);
         for (int s = 0; s < sporeCount; s++)
         {
             float sx = 8f + s * 30f;
-            LevelBuilder.CreateAmbientParticles(ambienceParent.transform, $"CavernSpores_{s}", new Vector3(sx, 4.2f, 0f), new Vector3(28f, 9.5f, 1f),
-                sporeColor, 11f, 4.0f, 0.18f, 0.45f, sparkleMat, 1, true, -0.03f, true);
+            LevelBuilder.CreateAmbientParticles(ambienceParent.transform, $"ThemedAmbience_{s}", new Vector3(sx, 4.2f, 0f), new Vector3(28f, 9.5f, 1f),
+                sporeColor, isL3 ? 20f : 13f, 3.6f, isL3 ? 0.24f : 0.18f, isL3 ? 0.95f : 0.50f, sparkleMat, 1, true, isL3 ? -0.18f : -0.03f, true);
+
+            // Level 3: Blazing Volcanic Lava Inferno rising from the Abyss below across the ENTIRE level!
+            if (isL3)
+            {
+                LevelBuilder.CreateAmbientParticles(ambienceParent.transform, $"AbyssVolcanicFire_{s}", new Vector3(sx, -4.2f, 0f), new Vector3(28f, 2.6f, 1f),
+                    new Color(1f, 0.34f, 0.05f, 0.88f), 26f, 2.2f, 0.55f, 1.85f, sparkleMat, -4, true, -0.45f, true);
+                LevelBuilder.CreateAmbientParticles(ambienceParent.transform, $"AbyssVolcanicGlow_{s}", new Vector3(sx, -3.5f, 0f), new Vector3(28f, 2.2f, 1f),
+                    new Color(1f, 0.55f, 0.12f, 0.34f), 10f, 3.2f, 1.65f, 0.75f, dustMat, -5, true, -0.18f, true);
+            }
         }
 
         // Abyss Kill Floor (Y = [-9.4 .. -6.2], strictly ABOVE the Zombie Rift Chambers at Y = -26!)

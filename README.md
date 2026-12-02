@@ -62,7 +62,7 @@
 ## Menus, Separate Audio Settings & Polish
 - **Settings Menu (Title, World Map & Pause Menu):** Separate persisted **Music Volume** and **SFX Volume** sliders (`SaveManager.MusicVolume` & `SaveManager.SfxVolume`), Mute/Unmute toggle, and a `RESET SAVE` option on the World Map Settings panel.
 - **Complete Navigation on Every End Screen:** Every screen (Win Screen, Game Over `OUT OF LIVES` Screen, Pause Menu, and Grand Finale Ending) provides clear **Continue / World Map**, **Restart / Play Again**, and **Quit** controls.
-- **Dynamic End-of-the-World -> Peace & Freedom Audio (`AudioManager.cs`):** Keeps the iconic apocalyptic D-Phrygian soundtrack & dark heroic SFX before the Boss and seamlessly crossfades to F-Major Peace & Freedom music & SFX upon defeating each level's Overseer, plus 7 new synthesized Project 3 SFX clips (`sfx_gun_shoot`, `sfx_zombie_groan`, `sfx_zombie_die`, `sfx_rift_warp`, `sfx_wind_whoosh`, `sfx_flight_hum`, `sfx_map_unlock`).
+- **Dynamic Themed Music & Peace Audio (`AudioManager.cs`):** Four unique, original stereo soundtracks — a warm, adventurous overworld theme for the **World Map** (`music_worldmap.wav`), apocalyptic Reactor Caves music for **Level 1** (`music_loop.wav`), eerie wind-synth & rift arpeggios for **Level 2: Gale & Rift Catacombs** (`music_level2_gale.wav`), and volcanic war-drums & scorching brass for **Level 3: Abyssal Obsidian Citadel** (`music_level3_abyssal.wav`) — each crossfading smoothly into F-Major **Peace & Freedom** music (`music_peace_loop.wav`) upon slaying its Boss, plus 7 new synthesized Project 3 SFX clips (`sfx_gun_shoot`, `sfx_zombie_groan`, `sfx_zombie_die`, `sfx_rift_warp`, `sfx_wind_whoosh`, `sfx_flight_hum`, `sfx_map_unlock`).
 
 ---
 

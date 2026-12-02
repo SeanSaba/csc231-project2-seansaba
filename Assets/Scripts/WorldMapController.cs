@@ -26,10 +26,18 @@ public class WorldMapController : MonoBehaviour
     [SerializeField] private Texture2D ribbonFrameTex;
     [SerializeField] private Texture2D padlockTex;
     [SerializeField] private Texture2D kipMarkerTex;
+    [SerializeField] private Texture2D[] kipIdleTextures;
+    [SerializeField] private Texture2D kipJumpTex;
+    [SerializeField] private Texture2D kipFallTex;
     [SerializeField] private Texture2D dashIconTex;
 
     private Font uiFont;
-    private Sprite mapBackdropSpr, titleBackdropSpr, panelSpr, buttonSpr, bossSpr, barSpr, ribbonSpr, padlockSpr, kipSpr, knobSpr, whiteSpr;
+    private Sprite mapBackdropSpr, titleBackdropSpr, panelSpr, buttonSpr, bossSpr, barSpr, ribbonSpr, padlockSpr, kipSpr, kipJumpSpr, kipFallSpr, knobSpr, whiteSpr;
+    private Sprite[] kipIdleSprites;
+    private Image kipMarkerImg;
+    private float kipIdleAnimTimer;
+    private int kipIdleFrameIdx;
+    private const float KipStandOffsetY = 56f; // Boots planted flush on top edge of the 134px-tall level card!
 
     private GameObject titleOverlay;
     private GameObject mapRoot;
@@ -129,12 +137,23 @@ public class WorldMapController : MonoBehaviour
             if (settingsFullscreenBtnText.text != expected) settingsFullscreenBtnText.text = expected;
         }
 
-        // Gentle idle bob on Kip's World Map marker!
+        // Kip stands firmly planted on top of the current level card with subtle breathing/blink idle animation!
         if (kipMarkerRt != null && !isAnimatingUnlock)
         {
-            float bob = Mathf.Sin(Time.unscaledTime * 3.8f) * 5f;
             int idx = Mathf.Clamp(SaveManager.HighestUnlockedLevel - 1, 0, 2);
-            kipMarkerRt.anchoredPosition = NodePositions[idx] + new Vector2(0f, 82f + bob);
+            kipMarkerRt.anchoredPosition = NodePositions[idx] + new Vector2(0f, KipStandOffsetY);
+            kipMarkerRt.localScale = Vector3.one;
+
+            if (kipMarkerImg != null && kipIdleSprites != null && kipIdleSprites.Length > 0)
+            {
+                kipIdleAnimTimer += Time.unscaledDeltaTime;
+                if (kipIdleAnimTimer >= 0.22f)
+                {
+                    kipIdleAnimTimer = 0f;
+                    kipIdleFrameIdx = (kipIdleFrameIdx + 1) % kipIdleSprites.Length;
+                    kipMarkerImg.sprite = kipIdleSprites[kipIdleFrameIdx];
+                }
+            }
         }
     }
 
@@ -157,6 +176,17 @@ public class WorldMapController : MonoBehaviour
         ribbonSpr = ToSliced(ribbonFrameTex, new Vector4(84f, 24f, 84f, 24f));
         padlockSpr = ToSprite(padlockTex);
         kipSpr = ToSprite(kipMarkerTex);
+        kipJumpSpr = ToSprite(kipJumpTex) ?? kipSpr;
+        kipFallSpr = ToSprite(kipFallTex) ?? kipSpr;
+        if (kipIdleTextures != null && kipIdleTextures.Length > 0)
+        {
+            kipIdleSprites = new Sprite[kipIdleTextures.Length];
+            for (int i = 0; i < kipIdleTextures.Length; i++) kipIdleSprites[i] = ToSprite(kipIdleTextures[i]) ?? kipSpr;
+        }
+        else if (kipSpr != null)
+        {
+            kipIdleSprites = new[] { kipSpr };
+        }
         knobSpr = ToSprite(dashIconTex);
     }
 
@@ -257,16 +287,16 @@ public class WorldMapController : MonoBehaviour
             levelPadlocks[i] = lockImg;
         }
 
-        // Animated Kip Scout Map Marker
+        // Animated Kip Scout standing right on top of each level card (bottom-center pivot at boots!)
         GameObject kipGo = CreateObj("KipMapMarker", mapRoot.transform);
         kipMarkerRt = kipGo.GetComponent<RectTransform>();
         kipMarkerRt.anchorMin = kipMarkerRt.anchorMax = new Vector2(0.5f, 0.5f);
-        kipMarkerRt.pivot = new Vector2(0.5f, 0.5f);
-        kipMarkerRt.sizeDelta = new Vector2(82f, 82f);
-        Image kipImg = kipGo.AddComponent<Image>();
-        kipImg.preserveAspect = true;
-        if (kipSpr != null) kipImg.sprite = kipSpr;
-        kipImg.raycastTarget = false;
+        kipMarkerRt.pivot = new Vector2(0.5f, 0f);
+        kipMarkerRt.sizeDelta = new Vector2(96f, 96f);
+        kipMarkerImg = kipGo.AddComponent<Image>();
+        kipMarkerImg.preserveAspect = true;
+        if (kipSpr != null) kipMarkerImg.sprite = kipSpr;
+        kipMarkerImg.raycastTarget = false;
 
         // Bottom Map Controls Legend Plaque
         GameObject botPlaque = CreatePanel("MapFooter", mapRoot.transform, ribbonSpr, Color.white, 3.0f,
@@ -454,7 +484,12 @@ public class WorldMapController : MonoBehaviour
     {
         if (kipMarkerRt != null)
         {
-            kipMarkerRt.anchoredPosition = NodePositions[Mathf.Clamp(nodeIdx, 0, 2)] + new Vector2(0f, 82f);
+            kipMarkerRt.anchoredPosition = NodePositions[Mathf.Clamp(nodeIdx, 0, 2)] + new Vector2(0f, KipStandOffsetY);
+            kipMarkerRt.localScale = Vector3.one;
+        }
+        if (kipMarkerImg != null && kipSpr != null)
+        {
+            kipMarkerImg.sprite = kipSpr;
         }
     }
 
@@ -465,55 +500,101 @@ public class WorldMapController : MonoBehaviour
         int toIdx = Mathf.Clamp(toLevel - 1, 0, 2);
         Image[] pathDots = (fromLevel == 1) ? pathDots12 : pathDots23;
 
-        // Keep destination visually locked until Kip & conduit energy arrive!
+        // Keep destination visually locked until Kip leaps onto its top and shatters the padlock!
         if (levelPadlocks[toIdx] != null) levelPadlocks[toIdx].gameObject.SetActive(true);
         for (int i = 0; i < pathDots.Length; i++) pathDots[i].color = new Color(0.22f, 0.28f, 0.36f, 0.65f);
         PlaceKipAtNode(fromIdx);
 
         if (mapBannerText != null)
         {
-            mapBannerText.text = $"LEVEL {fromLevel} COMPLETE! UNLOCKING PATH TO LEVEL {toLevel}...";
+            mapBannerText.text = $"LEVEL {fromLevel} COMPLETE! KIP LEAPS TO LEVEL {toLevel}!";
         }
         if (AudioManager.Instance != null) AudioManager.Instance.PlayMapUnlockSound();
 
-        yield return new WaitForSecondsRealtime(0.45f);
+        yield return new WaitForSecondsRealtime(0.42f);
 
-        // 1. Light up conduit path dots sequentially while Mini-Kip hops along the bridge!
+        // 1. Crouch anticipation right on top of the completed level card!
+        float crouchDur = 0.18f;
+        float ce = 0f;
+        while (ce < crouchDur)
+        {
+            float ct = ce / crouchDur;
+            kipMarkerRt.localScale = new Vector3(Mathf.Lerp(1f, 1.18f, ct), Mathf.Lerp(1f, 0.78f, ct), 1f);
+            ce += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        // 2. Heroic parabolic jump directly from top of accomplished level to top of next level!
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayJumpSound();
+        if (kipMarkerImg != null && kipJumpSpr != null) kipMarkerImg.sprite = kipJumpSpr;
+
+        Vector2 startPos = NodePositions[fromIdx] + new Vector2(0f, KipStandOffsetY);
+        Vector2 endPos = NodePositions[toIdx] + new Vector2(0f, KipStandOffsetY);
+        float jumpDur = 0.92f;
+        float arcHeight = 205f;
+        float elapsed = 0f;
+        int litDotCursor = 0;
+
+        while (elapsed < jumpDur)
+        {
+            float t = Mathf.Clamp01(elapsed / jumpDur);
+            // Smooth horizontal ease + true parabolic vertical arc: 4*t*(1-t) peaks cleanly at 1.0 when t=0.5!
+            Vector2 p = Vector2.Lerp(startPos, endPos, t);
+            p.y += 4f * t * (1f - t) * arcHeight;
+            kipMarkerRt.anchoredPosition = p;
+
+            // Stretch on takeoff, switch to Fall sprite after apex!
+            if (t < 0.22f)
+            {
+                kipMarkerRt.localScale = new Vector3(0.86f, 1.16f, 1f);
+            }
+            else if (t < 0.52f)
+            {
+                kipMarkerRt.localScale = Vector3.one;
+            }
+            else
+            {
+                if (kipMarkerImg != null && kipFallSpr != null) kipMarkerImg.sprite = kipFallSpr;
+                kipMarkerRt.localScale = new Vector3(0.94f, 1.08f, 1f);
+            }
+
+            // Light up conduit path dots progressively underneath Kip's leap!
+            int targetDot = Mathf.FloorToInt(t * pathDots.Length);
+            while (litDotCursor <= targetDot && litDotCursor < pathDots.Length)
+            {
+                pathDots[litDotCursor].color = new Color(0.18f, 0.96f, 1f, 1f);
+                pathDots[litDotCursor].rectTransform.localScale = new Vector3(1.42f, 1.42f, 1f);
+                if (litDotCursor > 0) pathDots[litDotCursor - 1].rectTransform.localScale = Vector3.one;
+                litDotCursor++;
+            }
+
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
         for (int i = 0; i < pathDots.Length; i++)
         {
             pathDots[i].color = new Color(0.18f, 0.96f, 1f, 1f);
-            pathDots[i].rectTransform.localScale = new Vector3(1.45f, 1.45f, 1f);
-            Vector2 targetKip = pathDots[i].rectTransform.anchoredPosition + new Vector2(0f, 44f);
-            Vector2 startKip = kipMarkerRt.anchoredPosition;
-            float hopDur = 0.14f;
-            float elapsed = 0f;
-            while (elapsed < hopDur)
-            {
-                float t = elapsed / hopDur;
-                Vector2 p = Vector2.Lerp(startKip, targetKip, t);
-                p.y += Mathf.Sin(t * Mathf.PI) * 18f;
-                kipMarkerRt.anchoredPosition = p;
-                elapsed += Time.unscaledDeltaTime;
-                yield return null;
-            }
             pathDots[i].rectTransform.localScale = Vector3.one;
         }
 
-        // 2. Arrive at the new level node & shatter the Steampunk Padlock!
-        Vector2 finalStart = kipMarkerRt.anchoredPosition;
-        Vector2 finalEnd = NodePositions[toIdx] + new Vector2(0f, 82f);
-        float arriveDur = 0.24f;
-        float tArrive = 0f;
-        while (tArrive < arriveDur)
+        // 3. Land squarely on top of the next level card with squash-and-stretch impact!
+        kipMarkerRt.anchoredPosition = endPos;
+        if (kipMarkerImg != null && kipSpr != null) kipMarkerImg.sprite = kipSpr;
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayLandSound();
+
+        float landDur = 0.22f;
+        float le = 0f;
+        while (le < landDur)
         {
-            float t = tArrive / arriveDur;
-            kipMarkerRt.anchoredPosition = Vector2.Lerp(finalStart, finalEnd, t) + new Vector2(0f, Mathf.Sin(t * Mathf.PI) * 24f);
-            tArrive += Time.unscaledDeltaTime;
+            float lt = le / landDur;
+            float sq = Mathf.Sin(lt * Mathf.PI);
+            kipMarkerRt.localScale = new Vector3(1f + sq * 0.24f, 1f - sq * 0.22f, 1f);
+            le += Time.unscaledDeltaTime;
             yield return null;
         }
-        kipMarkerRt.anchoredPosition = finalEnd;
+        kipMarkerRt.localScale = Vector3.one;
 
-        // Padlock dramatic shake & pop open!
+        // 4. Padlock dramatic shake & pop open right beneath Kip's boots!
         if (levelPadlocks[toIdx] != null)
         {
             RectTransform lRt = levelPadlocks[toIdx].rectTransform;
