@@ -24,6 +24,18 @@ public class SpriteFrameAnimator : MonoBehaviour
     private float phaseOffset;
     private Vector3 baseScale;
 
+    public void Configure(SpriteRenderer sr, Sprite[] newFrames, float fps)
+    {
+        targetRenderer = sr;
+        frames = newFrames;
+        frameRate = fps;
+        currentFrame = 0;
+        if (targetRenderer != null && frames != null && frames.Length > 0 && frames[0] != null)
+        {
+            targetRenderer.sprite = frames[0];
+        }
+    }
+
     private void Awake()
     {
         if (targetRenderer == null) targetRenderer = GetComponent<SpriteRenderer>();

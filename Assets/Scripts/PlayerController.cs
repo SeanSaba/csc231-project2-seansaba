@@ -24,6 +24,15 @@ public class PlayerController : MonoBehaviour
 
     [Header("Abilities")]
     [SerializeField] private bool canDoubleJump = false;
+    [SerializeField] private bool canDoubleDash = false;
+    [SerializeField] private bool canFly = false;
+    [SerializeField] private float maxFlightFuel = 2.4f;
+    [SerializeField] private float flightLiftSpeed = 7.4f;
+
+    [Header("Aether Blaster Gun (Zombie Rift Chambers)")]
+    [SerializeField] private SpriteRenderer blasterRenderer;
+    [SerializeField] private Sprite blasterBoltSprite;
+    [SerializeField] private float fireCooldown = 0.22f;
 
     [Header("Signature Move: Air Dash")]
     [SerializeField] private float dashSpeed = 20f;
@@ -58,8 +67,13 @@ public class PlayerController : MonoBehaviour
     private float dashTimer;
     private float dashTrailTimer;
     private float dashCooldownCounter;
-    private bool hasAirDashed;
+    private int airDashesUsed;
     private bool hasDoubleJumped;
+    private float flightFuel;
+    private bool isFlying;
+    private float flightSoundTimer;
+    private bool hasBlasterEquipped;
+    private float fireTimer;
     private float jumpLockoutTimer;
     private float bounceLockTimer;
     private int facingDirection = 1;
@@ -94,7 +108,21 @@ public class PlayerController : MonoBehaviour
     public bool IsDashing => isDashing;
     public bool IsGrounded => isGrounded;
     public bool HasDoubleJump => canDoubleJump;
+    public bool CanDoubleDash => canDoubleDash;
+    public int MaxAirDashes => canDoubleDash ? 2 : 1;
+    public int RemainingAirDashes => Mathf.Max(0, MaxAirDashes - airDashesUsed);
+    public bool CanFly => canFly;
+    public bool IsFlying => isFlying;
+    public float FlightFuelProgress => (maxFlightFuel > 0.01f) ? Mathf.Clamp01(flightFuel / maxFlightFuel) : 0f;
+    public bool HasBlasterEquipped => hasBlasterEquipped;
     public float DashCooldownProgress => Mathf.Clamp01(1f - (dashCooldownCounter / dashCooldown));
+
+    public void EquipBlaster(bool equipped)
+    {
+        hasBlasterEquipped = equipped;
+        if (blasterRenderer != null) blasterRenderer.enabled = equipped;
+        if (UIManager.Instance != null) UIManager.Instance.SetBlasterEquippedUI(equipped);
+    }
 
     public void UnlockDoubleJump()
     {
@@ -116,6 +144,9 @@ public class PlayerController : MonoBehaviour
         wasGrounded = true;
         spawnSilenceTimer = 0.55f;
         airTime = 0f;
+        flightFuel = maxFlightFuel;
+        hasBlasterEquipped = false;
+        if (blasterRenderer != null) blasterRenderer.enabled = false;
         rb = GetComponent<Rigidbody2D>();
         if (rb != null)
         {
@@ -221,6 +252,13 @@ public class PlayerController : MonoBehaviour
             {
                 TriggerDash();
             }
+
+            bool shootKey = Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.kKey.wasPressedThisFrame
+                || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
+            if (shootKey && hasBlasterEquipped)
+            {
+                FireBlaster();
+            }
         }
         else
         {
@@ -232,6 +270,10 @@ public class PlayerController : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift) || Input.GetKeyDown(KeyCode.J))
             {
                 TriggerDash();
+            }
+            if ((Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.K) || Input.GetMouseButtonDown(0)) && hasBlasterEquipped)
+            {
+                FireBlaster();
             }
         }
 
@@ -257,15 +299,23 @@ public class PlayerController : MonoBehaviour
         if (isGrounded)
         {
             coyoteCounter = coyoteTime;
-            hasAirDashed = false;
+            airDashesUsed = 0;
             hasDoubleJumped = false;
             airTime = 0f;
+            isFlying = false;
+            if (canFly)
+            {
+                flightFuel = Mathf.MoveTowards(flightFuel, maxFlightFuel, maxFlightFuel * 1.4f * Time.deltaTime);
+            }
         }
         else
         {
             coyoteCounter -= Time.deltaTime;
             airTime += Time.deltaTime;
         }
+
+        if (fireTimer > 0f) fireTimer -= Time.deltaTime;
+        if (flightSoundTimer > 0f) flightSoundTimer -= Time.deltaTime;
 
         jumpBufferCounter -= Time.deltaTime;
         dashCooldownCounter -= Time.deltaTime;
@@ -376,19 +426,28 @@ public class PlayerController : MonoBehaviour
 
     private void TriggerDash()
     {
-        if (dashCooldownCounter > 0f || isDashing) return;
-        if (!isGrounded && hasAirDashed && !canAirDash) return;
+        if (isDashing) return;
+        // Allow immediate 2nd mid-air dash in Level 2 & 3 (Double Dash!) while still respecting cooldown on ground/single dash!
+        if (!isGrounded)
+        {
+            if (!canAirDash || airDashesUsed >= MaxAirDashes) return;
+            if (airDashesUsed == 0 && dashCooldownCounter > 0f) return;
+        }
+        else
+        {
+            if (dashCooldownCounter > 0f) return;
+        }
 
         isDashing = true;
         dashTimer = dashDuration;
         dashTrailTimer = 0f;
-        dashCooldownCounter = dashCooldown;
+        dashCooldownCounter = canDoubleDash ? (dashCooldown * 0.65f) : dashCooldown;
         dashDirection = new Vector2(facingDirection, 0f);
         ApplySquash(1.20f, 0.82f);
 
         if (!isGrounded)
         {
-            hasAirDashed = true;
+            airDashesUsed++;
         }
 
         if (ParticleFXManager.Instance != null)
@@ -403,6 +462,30 @@ public class PlayerController : MonoBehaviour
         {
             CameraController.Instance.Shake(0.12f, 0.14f);
         }
+    }
+
+    private void FireBlaster()
+    {
+        if (!hasBlasterEquipped || fireTimer > 0f) return;
+        fireTimer = fireCooldown;
+
+        Vector3 muzzle = transform.position + new Vector3(facingDirection * 0.68f, 0.04f, 0f);
+        GameObject boltGo = new GameObject("AetherBlasterBolt");
+        boltGo.transform.position = muzzle;
+        boltGo.transform.localScale = new Vector3(0.75f, 0.75f, 1f);
+
+        SpriteRenderer bsr = boltGo.AddComponent<SpriteRenderer>();
+        bsr.sortingOrder = 12;
+        CircleCollider2D col = boltGo.AddComponent<CircleCollider2D>();
+        col.isTrigger = true;
+        col.radius = 0.28f;
+
+        PlayerBlasterBolt bolt = boltGo.AddComponent<PlayerBlasterBolt>();
+        bolt.Launch(new Vector2(facingDirection, 0f), 22f, blasterBoltSprite, 1);
+
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayGunShootSound();
+        if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.EmitDashTrail(muzzle);
+        ApplySquash(0.92f, 1.06f);
     }
 
     private void HandleDash()
@@ -453,6 +536,29 @@ public class PlayerController : MonoBehaviour
 
     private void ApplyCustomGravity()
     {
+        // Level 3 Propeller Flight: Hold Jump mid-air (once apex/falling or past initial burst) to soar!
+        if (canFly && !isGrounded && airTime >= 0.24f && IsJumpHeld() && flightFuel > 0.02f)
+        {
+            isFlying = true;
+            flightFuel = Mathf.Max(0f, flightFuel - Time.fixedDeltaTime);
+            float liftY = Mathf.MoveTowards(rb.linearVelocity.y, flightLiftSpeed, 38f * Time.fixedDeltaTime);
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, liftY);
+
+            if (ParticleFXManager.Instance != null && Random.value < 0.45f)
+            {
+                Vector3 packPos = transform.position + new Vector3(-facingDirection * 0.36f, -0.10f, 0f);
+                ParticleFXManager.Instance.EmitSteamPackPuff(packPos);
+                ParticleFXManager.Instance.EmitDashTrail(packPos);
+            }
+            if (flightSoundTimer <= 0f && AudioManager.Instance != null)
+            {
+                flightSoundTimer = 0.20f;
+                AudioManager.Instance.PlayFlightPulseSound();
+            }
+            return;
+        }
+
+        isFlying = false;
         if (rb.linearVelocity.y < 0f)
         {
             rb.linearVelocity += Vector2.up * Physics2D.gravity.y * (fallMultiplier - 1f) * Time.fixedDeltaTime;
@@ -494,6 +600,12 @@ public class PlayerController : MonoBehaviour
         if (spriteRenderer == null) return;
 
         spriteRenderer.flipX = (facingDirection < 0);
+
+        if (blasterRenderer != null)
+        {
+            blasterRenderer.flipX = (facingDirection < 0);
+            blasterRenderer.transform.localPosition = new Vector3(facingDirection * 0.44f, -0.06f, 0f);
+        }
 
         // If an Animator controller is actively driving sprites, let it handle frame swapping
         if (animator != null && animator.runtimeAnimatorController != null) return;
@@ -683,7 +795,7 @@ public class PlayerController : MonoBehaviour
     public void Bounce(float bounceForce = 11f)
     {
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, bounceForce);
-        hasAirDashed = false;
+        airDashesUsed = 0;
         ApplySquash(0.88f, 1.15f);
     }
 
@@ -698,8 +810,9 @@ public class PlayerController : MonoBehaviour
         bounceLockTimer = controlLockDuration;
         jumpLockoutTimer = 0.18f;
         isGrounded = false;
-        hasAirDashed = false;
+        airDashesUsed = 0;
         hasDoubleJumped = false;
+        if (canFly) flightFuel = Mathf.Min(maxFlightFuel, flightFuel + 0.9f);
         if (Mathf.Abs(launchVelocity.x) > 0.1f)
         {
             facingDirection = launchVelocity.x > 0f ? 1 : -1;

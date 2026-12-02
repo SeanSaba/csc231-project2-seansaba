@@ -10,7 +10,7 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioSource sfxSource;
     [SerializeField] private AudioSource voiceSource;
 
-    [Header("Clips")]
+    [Header("Clips (Apocalyptic / Heroic Pre-Boss)")]
     [SerializeField] private AudioClip jumpClip;
     [SerializeField] private AudioClip landClip;
     [SerializeField] private AudioClip impactClip;
@@ -22,6 +22,7 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip winClip;
     [SerializeField] private AudioClip musicLoopClip;
     [SerializeField] private AudioClip musicPeaceLoopClip;
+
     [Header("Clips (Peace & Freedom Post-Boss)")]
     [SerializeField] private AudioClip jumpPeaceClip;
     [SerializeField] private AudioClip landPeaceClip;
@@ -35,8 +36,18 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip bossStepClip;
     [SerializeField] private AudioClip bossChargeClip;
 
+    [Header("Clips (Project 3: Gun, Zombies, Rift, Wind, Flight, Map)")]
+    [SerializeField] private AudioClip gunShootClip;
+    [SerializeField] private AudioClip zombieGroanClip;
+    [SerializeField] private AudioClip zombieDieClip;
+    [SerializeField] private AudioClip riftWarpClip;
+    [SerializeField] private AudioClip windWhooshClip;
+    [SerializeField] private AudioClip flightHumClip;
+    [SerializeField] private AudioClip mapUnlockClip;
+
     private bool isMuted = false;
-    private float masterVolume = 1f;
+    private float musicVolume = 0.85f;
+    private float sfxVolume = 1.0f;
     private float startupSilenceUntil = 0f;
     private float musicDuckMultiplier = 1f;
     private float musicFadeMultiplier = 1f;
@@ -45,7 +56,9 @@ public class AudioManager : MonoBehaviour
     private Coroutine musicSwitchRoutine;
 
     public bool IsMuted => isMuted;
-    public float MasterVolume => masterVolume;
+    public float MusicVolume => musicVolume;
+    public float SfxVolume => sfxVolume;
+    public float MasterVolume => musicVolume; // Backward compatibility alias
 
     private void Awake()
     {
@@ -55,8 +68,12 @@ public class AudioManager : MonoBehaviour
             return;
         }
         Instance = this;
-        // Suppress any stray initialization/spawn SFX right when the game opens!
-        startupSilenceUntil = Time.unscaledTime + 0.45f;
+        startupSilenceUntil = Time.unscaledTime + 0.40f;
+
+        // Restore persisted Music & SFX settings!
+        musicVolume = SaveManager.MusicVolume;
+        sfxVolume = SaveManager.SfxVolume;
+        isMuted = SaveManager.IsMuted;
 
         if (musicSource == null) musicSource = gameObject.AddComponent<AudioSource>();
         if (sfxSource == null) sfxSource = gameObject.AddComponent<AudioSource>();
@@ -67,19 +84,21 @@ public class AudioManager : MonoBehaviour
         musicSource.spatialBlend = 0f;
         musicSource.ignoreListenerPause = true;
         musicSource.priority = 10;
+        musicSource.mute = isMuted;
 
         sfxSource.loop = false;
         sfxSource.playOnAwake = false;
         sfxSource.spatialBlend = 0f;
         sfxSource.ignoreListenerPause = true;
         sfxSource.priority = 32;
+        sfxSource.mute = isMuted;
 
-        // Dedicated top-priority voice source for maximum loudness & clarity on "FINAL BOSS, FIGHT!!"
         voiceSource.loop = false;
         voiceSource.playOnAwake = false;
         voiceSource.spatialBlend = 0f;
         voiceSource.ignoreListenerPause = true;
         voiceSource.priority = 0;
+        voiceSource.mute = isMuted;
     }
 
     private void Start()
@@ -97,7 +116,7 @@ public class AudioManager : MonoBehaviour
         if (musicSource != null && musicSource.isPlaying)
         {
             float baseMusicVol = isPeaceMusicActive ? 0.68f : 0.62f;
-            musicSource.volume = baseMusicVol * masterVolume * musicDuckMultiplier * musicFadeMultiplier;
+            musicSource.volume = baseMusicVol * musicVolume * musicDuckMultiplier * musicFadeMultiplier;
         }
     }
 
@@ -115,7 +134,7 @@ public class AudioManager : MonoBehaviour
         {
             musicSource.clip = desiredMusic;
             float baseMusicVol = isPeaceMusicActive ? 0.68f : 0.62f;
-            musicSource.volume = baseMusicVol * masterVolume * musicDuckMultiplier * musicFadeMultiplier;
+            musicSource.volume = baseMusicVol * musicVolume * musicDuckMultiplier * musicFadeMultiplier;
             musicSource.Play();
         }
     }
@@ -130,7 +149,6 @@ public class AudioManager : MonoBehaviour
 
     private IEnumerator CrossfadeToPeaceRoutine()
     {
-        // Smoothly fade out apocalyptic destruction music
         float fadeOut = 0.75f;
         float elapsed = 0f;
         while (elapsed < fadeOut)
@@ -150,7 +168,6 @@ public class AudioManager : MonoBehaviour
         musicSource.volume = 0f;
         if (!isMuted) musicSource.Play();
 
-        // Warmly swell in the Peace & Freedom soundtrack
         float fadeIn = 1.25f;
         elapsed = 0f;
         while (elapsed < fadeIn)
@@ -198,7 +215,7 @@ public class AudioManager : MonoBehaviour
         musicDuckRoutine = StartCoroutine(DuckMusicTemporarily(0.12f, 2.4f));
         voiceSource.pitch = 1.0f;
         voiceSource.volume = 1.0f;
-        voiceSource.PlayOneShot(playerDeathClip, 1.0f * masterVolume);
+        voiceSource.PlayOneShot(playerDeathClip, 1.0f * sfxVolume);
     }
 
     public void PlayCheckpointSound() => PlaySFX(checkpointClip, 0.90f);
@@ -207,18 +224,28 @@ public class AudioManager : MonoBehaviour
     public void PlayBossIntroSound()
     {
         if (bossIntroClip == null || isMuted) return;
-        // Deeply duck apocalyptic music so the ultra-loud, evil, zero-echo "FINAL BOSS, FIGHT!!" blasts through unmistakably!
         if (musicDuckRoutine != null) StopCoroutine(musicDuckRoutine);
         musicDuckRoutine = StartCoroutine(DuckMusicTemporarily(0.10f, 2.95f));
         voiceSource.pitch = 1.0f;
         voiceSource.volume = 1.0f;
-        voiceSource.PlayOneShot(bossIntroClip, 1.0f * masterVolume);
+        voiceSource.PlayOneShot(bossIntroClip, 1.0f * sfxVolume);
     }
 
     public void PlayBossRoarSound() => PlaySFX(bossRoarClip, 0.96f, Random.Range(0.88f, 1.06f));
     public void PlayBossTauntSound() => PlaySFX(bossTauntClip, 0.82f, Random.Range(0.84f, 1.14f));
     public void PlayBossStepSound() => PlaySFX(bossStepClip != null ? bossStepClip : impactClip, 0.96f, Random.Range(0.92f, 1.04f));
     public void PlayBossChargeSound() => PlaySFX(bossChargeClip, 0.76f, Random.Range(0.96f, 1.06f));
+
+    // Project 3 SFX
+    public void PlayGunShootSound() => PlaySFX(gunShootClip != null ? gunShootClip : dashClip, 0.82f, Random.Range(0.94f, 1.08f));
+    public void PlayZombieGroanSound() => PlaySFX(zombieGroanClip != null ? zombieGroanClip : bossTauntClip, 0.72f, Random.Range(0.86f, 1.12f));
+    public void PlayZombieDieSound() => PlaySFX(zombieDieClip != null ? zombieDieClip : impactClip, 0.86f, Random.Range(0.92f, 1.08f));
+    public void PlayRiftWarpSound() => PlaySFX(riftWarpClip != null ? riftWarpClip : checkpointClip, 0.90f, 1.0f);
+    public void PlayWindWhooshSound() => PlaySFX(windWhooshClip, 0.42f, Random.Range(0.92f, 1.08f));
+    public void PlayFlightPulseSound() => PlaySFX(flightHumClip, 0.44f, Random.Range(0.96f, 1.06f));
+    public void PlayMapUnlockSound() => PlaySFXUnblocked(mapUnlockClip != null ? mapUnlockClip : winClip, 0.95f, 1.0f);
+    public void PlayUIClickSound() => PlaySFXUnblocked(collectClip, 0.55f, 1.15f);
+    public void PlayUILockedSound() => PlaySFXUnblocked(impactClip != null ? impactClip : hurtClip, 0.68f, 0.80f);
 
     private IEnumerator DuckMusicTemporarily(float targetMult, float holdSeconds)
     {
@@ -241,21 +268,45 @@ public class AudioManager : MonoBehaviour
         if (Time.unscaledTime < startupSilenceUntil) return;
         if (UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible) return;
         sfxSource.pitch = pitch;
-        sfxSource.PlayOneShot(clip, volume * masterVolume);
+        sfxSource.PlayOneShot(clip, volume * sfxVolume);
+    }
+
+    private void PlaySFXUnblocked(AudioClip clip, float volume = 1f, float pitch = 1f)
+    {
+        if (clip == null || isMuted) return;
+        sfxSource.pitch = pitch;
+        sfxSource.PlayOneShot(clip, volume * sfxVolume);
     }
 
     public void ToggleMute()
     {
         isMuted = !isMuted;
+        SaveManager.IsMuted = isMuted;
         musicSource.mute = isMuted;
         sfxSource.mute = isMuted;
         if (voiceSource != null) voiceSource.mute = isMuted;
     }
 
+    public void SetMusicVolume(float volume)
+    {
+        musicVolume = Mathf.Clamp01(volume);
+        SaveManager.MusicVolume = musicVolume;
+        float baseMusicVol = isPeaceMusicActive ? 0.68f : 0.62f;
+        if (musicSource != null)
+        {
+            musicSource.volume = baseMusicVol * musicVolume * musicDuckMultiplier * musicFadeMultiplier;
+        }
+    }
+
+    public void SetSfxVolume(float volume)
+    {
+        sfxVolume = Mathf.Clamp01(volume);
+        SaveManager.SfxVolume = sfxVolume;
+    }
+
     public void SetVolume(float volume)
     {
-        masterVolume = Mathf.Clamp01(volume);
-        float baseMusicVol = isPeaceMusicActive ? 0.68f : 0.62f;
-        musicSource.volume = baseMusicVol * masterVolume * musicDuckMultiplier * musicFadeMultiplier;
+        SetMusicVolume(volume);
+        SetSfxVolume(volume);
     }
 }

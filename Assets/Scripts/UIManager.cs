@@ -94,8 +94,15 @@ public class UIManager : MonoBehaviour
     private Text winStatsText;
     private Text titleMuteBtnText;
     private Text pauseMuteBtnText;
-    private Slider titleVolSlider;
-    private Slider pauseVolSlider;
+    private Slider titleMusicSlider;
+    private Slider titleSfxSlider;
+    private Slider pauseMusicSlider;
+    private Slider pauseSfxSlider;
+    private Text dashLabelText;
+    private GameObject flightBarRow;
+    private Image flightBarFill;
+    private GameObject blasterBadge;
+    private Text levelTagText;
 
     private PlayerController cachedPlayer;
 
@@ -166,6 +173,24 @@ public class UIManager : MonoBehaviour
                 {
                     dashIconImg.color = (prog >= 0.99f) ? Color.white : new Color(0.55f, 0.58f, 0.65f, 0.85f);
                 }
+                if (dashLabelText != null)
+                {
+                    dashLabelText.text = cachedPlayer.CanDoubleDash ? $"2xDASH:{cachedPlayer.RemainingAirDashes}" : "DASH:";
+                }
+                if (flightBarRow != null)
+                {
+                    if (flightBarRow.activeSelf != cachedPlayer.CanFly) flightBarRow.SetActive(cachedPlayer.CanFly);
+                    if (cachedPlayer.CanFly && flightBarFill != null)
+                    {
+                        float f = cachedPlayer.FlightFuelProgress;
+                        flightBarFill.fillAmount = f;
+                        flightBarFill.color = (f > 0.25f) ? new Color(1f, 0.82f, 0.24f) : new Color(1f, 0.30f, 0.22f);
+                    }
+                }
+            }
+            if (levelTagText != null && GameManager.Instance != null)
+            {
+                levelTagText.text = GameManager.Instance.LevelDisplayName;
             }
         }
     }
@@ -348,11 +373,11 @@ public class UIManager : MonoBehaviour
             dashIconImg.sprite = dashSpr;
             dashIconImg.preserveAspect = true;
         }
-        CreateOutlinedText("DashLabel", tlPanel.transform, "DASH:", 15, FontStyle.Bold, cyanAccent, TextAnchor.MiddleLeft,
-            new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(58f, -129f), new Vector2(60f, 26f), new Vector2(0f, 1f));
+        dashLabelText = CreateOutlinedText("DashLabel", tlPanel.transform, "DASH:", 13, FontStyle.Bold, cyanAccent, TextAnchor.MiddleLeft,
+            new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(56f, -129f), new Vector2(72f, 26f), new Vector2(0f, 1f));
 
         GameObject barBg = CreateOrnatePanel("DashBarFrame", tlPanel.transform, barFrameSpr, Color.white, 3.4f,
-            new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(118f, -129f), new Vector2(204f, 26f), new Vector2(0f, 1f));
+            new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(128f, -129f), new Vector2(194f, 26f), new Vector2(0f, 1f));
         GameObject barFill = CreateUIObject("DashBarFill", barBg.transform);
         RectTransform bfRt = barFill.GetComponent<RectTransform>();
         bfRt.anchorMin = Vector2.zero;
@@ -375,13 +400,39 @@ public class UIManager : MonoBehaviour
         doubleJumpBadgeText.resizeTextMinSize = 10;
         doubleJumpBadgeText.resizeTextMaxSize = 13;
 
-        // Top-Right Ornate Steampunk Timer Panel (X: [1046 .. 1266])
+        // Level 3 Propeller Flight Fuel Bar (sits cleanly beneath TopLeftHUD when Flight is enabled!)
+        flightBarRow = CreateOrnatePanel("FlightFuelBar", hudRoot.transform, ribbonFrameSpr, Color.white, 3.2f,
+            new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(14f, -242f), new Vector2(344f, 40f), new Vector2(0f, 1f));
+        CreateOutlinedText("FlightLbl", flightBarRow.transform, "FLIGHT [HOLD SPACE]:", 11, FontStyle.Bold, goldAccent, TextAnchor.MiddleLeft,
+            new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(32f, 0f), new Vector2(138f, 24f), new Vector2(0f, 0.5f));
+        GameObject fBg = CreateFlatPanel("FlightTrack", flightBarRow.transform, new Color(0.10f, 0.14f, 0.22f, 1f),
+            new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-34f, 0f), new Vector2(136f, 14f), new Vector2(1f, 0.5f));
+        GameObject fFill = CreateUIObject("FlightFill", fBg.transform);
+        StretchFull(fFill.GetComponent<RectTransform>(), 2f);
+        flightBarFill = fFill.AddComponent<Image>();
+        flightBarFill.sprite = whiteSpr;
+        flightBarFill.type = Image.Type.Filled;
+        flightBarFill.fillMethod = Image.FillMethod.Horizontal;
+        flightBarFill.fillAmount = 1f;
+        flightBarFill.color = goldAccent;
+        flightBarRow.SetActive(false);
+
+        // Zombie Rift Aether Blaster Active Badge (appears under TopRightHUD when Blaster is equipped!)
+        blasterBadge = CreateOrnatePanel("BlasterActiveBadge", hudRoot.transform, ribbonFrameSpr, new Color(0.75f, 1f, 1f, 1f), 3.2f,
+            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -126f), new Vector2(220f, 44f), new Vector2(1f, 1f));
+        CreateOutlinedText("BlasterTxt", blasterBadge.transform, "BLASTER: [F / CLICK]", 12, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
+            Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-38f, -4f), new Vector2(0.5f, 0.5f));
+        blasterBadge.SetActive(false);
+
+        // Top-Right Ornate Steampunk Timer & Level Name Panel (X: [1046 .. 1266])
         GameObject trPanel = CreateOrnatePanel("TopRightHUD", hudRoot.transform, panelFrameSpr, Color.white, 3.6f,
-            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -14f), new Vector2(220f, 92f), new Vector2(1f, 1f));
-        timerText = CreateOutlinedText("TimerText", trPanel.transform, "TIME: 00:00", 17, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
-            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -18f), new Vector2(-32f, 28f), new Vector2(0.5f, 1f));
-        CreateOutlinedText("PauseHint", trPanel.transform, "[ESC / P] Pause", 14, FontStyle.Normal, new Color(0.84f, 0.90f, 0.96f), TextAnchor.MiddleCenter,
-            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -48f), new Vector2(-32f, 24f), new Vector2(0.5f, 1f));
+            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -14f), new Vector2(220f, 108f), new Vector2(1f, 1f));
+        levelTagText = CreateOutlinedText("LevelTag", trPanel.transform, "LEVEL 1", 12, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -14f), new Vector2(-28f, 20f), new Vector2(0.5f, 1f));
+        timerText = CreateOutlinedText("TimerText", trPanel.transform, "TIME: 00:00", 16, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -38f), new Vector2(-32f, 26f), new Vector2(0.5f, 1f));
+        CreateOutlinedText("PauseHint", trPanel.transform, "[ESC / P] Pause", 13, FontStyle.Normal, new Color(0.84f, 0.90f, 0.96f), TextAnchor.MiddleCenter,
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -68f), new Vector2(-32f, 22f), new Vector2(0.5f, 1f));
 
         // Top-Center Ornate Ribbon Tutorial Banner — centered cleanly in open corridor [358 .. 1046] at X=+62 (spans [422 .. 982], >60px clear margin on BOTH sides!)
         tutorialBanner = CreateOrnatePanel("TutorialBanner", hudRoot.transform, ribbonFrameSpr, Color.white, 2.8f,
@@ -447,9 +498,9 @@ public class UIManager : MonoBehaviour
 
         // Bottom Controls Ornate Plaque
         GameObject botPanel = CreateOrnatePanel("BottomControls", hudRoot.transform, ribbonFrameSpr, Color.white, 3.2f,
-            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(690f, 44f), new Vector2(0.5f, 0f));
-        CreateOutlinedText("ControlsHint", botPanel.transform, "CONTROLS: [A/D] Move   |   [SPACE / W] Jump   |   [SHIFT / J] Air Dash   |   [ESC] Pause",
-            14, FontStyle.Bold, new Color(0.92f, 0.96f, 1f), TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, new Vector2(-92f, -6f), new Vector2(0.5f, 0.5f));
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(760f, 44f), new Vector2(0.5f, 0f));
+        CreateOutlinedText("ControlsHint", botPanel.transform, "CONTROLS: [A/D] Move  |  [SPACE] Jump/Fly  |  [SHIFT/J] Dash  |  [F/Click] Blaster  |  [ESC] Pause",
+            13, FontStyle.Bold, new Color(0.92f, 0.96f, 1f), TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, new Vector2(-92f, -6f), new Vector2(0.5f, 0.5f));
 
         // ================= TITLE SCREEN (Full Bespoke Generated Key-Art Backdrop + Ornate Steampunk Frame!) =================
         titlePanel = CreateUIObject("TitleOverlay", root);
@@ -487,68 +538,70 @@ public class UIManager : MonoBehaviour
             15, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(560f, 130f), new Vector2(0.5f, 1f));
 
-        CreateSteampunkButton("StartBtn", tBox.transform, "START GAME", new Vector2(0f, -26f), new Vector2(330f, 54f), () =>
+        CreateSteampunkButton("StartBtn", tBox.transform, "START LEVEL", new Vector2(0f, -12f), new Vector2(330f, 52f), () =>
         {
             showTitleScreen = false;
             Time.timeScale = 1f;
             RefreshPanelVisibility();
         });
 
-        titleVolSlider = CreateVolumeSlider(tBox.transform, new Vector2(0f, -94f));
-        titleMuteBtnText = CreateSteampunkButton("TitleMuteBtn", tBox.transform, "MUTE AUDIO", new Vector2(0f, -152f), new Vector2(330f, 48f), ToggleAudioMute);
-        CreateSteampunkButton("TitleQuitBtn", tBox.transform, "QUIT GAME", new Vector2(0f, -210f), new Vector2(330f, 48f), () =>
+        titleMusicSlider = CreateSeparatedVolumeSlider(tBox.transform, "MUSIC:", new Vector2(0f, -72f), true);
+        titleSfxSlider   = CreateSeparatedVolumeSlider(tBox.transform, "SFX:",   new Vector2(0f, -112f), false);
+        titleMuteBtnText = CreateSteampunkButton("TitleMuteBtn", tBox.transform, "MUTE AUDIO", new Vector2(0f, -162f), new Vector2(330f, 44f), ToggleAudioMute);
+        CreateSteampunkButton("TitleQuitBtn", tBox.transform, "WORLD MAP", new Vector2(0f, -214f), new Vector2(330f, 44f), () =>
         {
-            if (GameManager.Instance != null) GameManager.Instance.QuitGame();
+            if (GameManager.Instance != null) GameManager.Instance.ReturnToWorldMap(true);
         });
 
-        // ================= PAUSE MENU =================
+        // ================= PAUSE & SETTINGS MENU (Separate Music & SFX Volume!) =================
         pausePanel = CreateFlatPanel("PauseOverlay", root, overlayDim, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
         GameObject pBox = CreateOrnatePanel("PauseBox", pausePanel.transform, panelFrameSpr, Color.white, 2.3f,
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(470f, 490f), new Vector2(0.5f, 0.5f));
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(490f, 540f), new Vector2(0.5f, 0.5f));
 
-        CreateOutlinedText("PauseTitle", pBox.transform, "GAME PAUSED", 30, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(380f, 42f), new Vector2(0.5f, 1f), 2f);
+        CreateOutlinedText("PauseTitle", pBox.transform, "PAUSED & SETTINGS", 28, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(400f, 40f), new Vector2(0.5f, 1f), 2f);
 
-        CreateSteampunkButton("ResumeBtn", pBox.transform, "RESUME", new Vector2(0f, 114f), new Vector2(310f, 48f), () =>
+        CreateSteampunkButton("ResumeBtn", pBox.transform, "RESUME", new Vector2(0f, 146f), new Vector2(320f, 46f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.TogglePause();
         });
-        CreateSteampunkButton("PauseRestartBtn", pBox.transform, "RESTART LEVEL", new Vector2(0f, 56f), new Vector2(310f, 48f), () =>
+        CreateSteampunkButton("PauseRestartBtn", pBox.transform, "RESTART LEVEL", new Vector2(0f, 92f), new Vector2(320f, 46f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.RestartLevel();
         });
-        pauseVolSlider = CreateVolumeSlider(pBox.transform, new Vector2(0f, -2f));
-        pauseMuteBtnText = CreateSteampunkButton("PauseMuteBtn", pBox.transform, "MUTE AUDIO", new Vector2(0f, -58f), new Vector2(310f, 48f), ToggleAudioMute);
-        CreateSteampunkButton("PauseTitleBtn", pBox.transform, "TITLE SCREEN", new Vector2(0f, -114f), new Vector2(310f, 48f), () =>
+        pauseMusicSlider = CreateSeparatedVolumeSlider(pBox.transform, "MUSIC:", new Vector2(0f, 36f), true);
+        pauseSfxSlider   = CreateSeparatedVolumeSlider(pBox.transform, "SFX:",   new Vector2(0f, -6f), false);
+        pauseMuteBtnText = CreateSteampunkButton("PauseMuteBtn", pBox.transform, "MUTE AUDIO", new Vector2(0f, -58f), new Vector2(320f, 44f), ToggleAudioMute);
+        CreateSteampunkButton("PauseMapBtn", pBox.transform, "WORLD MAP", new Vector2(0f, -112f), new Vector2(320f, 46f), () =>
         {
-            if (GameManager.Instance != null) GameManager.Instance.ReturnToTitle();
+            if (GameManager.Instance != null) GameManager.Instance.ReturnToWorldMap(true);
         });
-        CreateSteampunkButton("PauseQuitBtn", pBox.transform, "QUIT GAME", new Vector2(0f, -170f), new Vector2(310f, 48f), () =>
+        CreateSteampunkButton("PauseQuitBtn", pBox.transform, "QUIT GAME", new Vector2(0f, -166f), new Vector2(320f, 46f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.QuitGame();
         });
 
-        // ================= WIN SCREEN =================
+        // ================= WIN SCREEN (Continue to World Map Unlock Animation, Restart, or Quit!) =================
         winPanel = CreateFlatPanel("WinOverlay", root, overlayDim, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
         GameObject wBox = CreateOrnatePanel("WinBox", winPanel.transform, panelFrameSpr, Color.white, 2.2f,
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(590f, 480f), new Vector2(0.5f, 0.5f));
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(610f, 490f), new Vector2(0.5f, 0.5f));
 
         CreateOutlinedText("WinTitle", wBox.transform, "LEVEL COMPLETE!", 34, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -42f), new Vector2(490f, 46f), new Vector2(0.5f, 1f), 2.5f);
-        CreateOutlinedText("WinSub", wBox.transform, "Peace & Freedom Restored to the Cavern!", 17, FontStyle.Italic, goldAccent, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -94f), new Vector2(490f, 28f), new Vector2(0.5f, 1f));
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -42f), new Vector2(500f, 46f), new Vector2(0.5f, 1f), 2.5f);
+        CreateOutlinedText("WinSub", wBox.transform, "Peace & Freedom Restored — Progress Saved!", 17, FontStyle.Italic, goldAccent, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -94f), new Vector2(500f, 28f), new Vector2(0.5f, 1f));
         winStatsText = CreateOutlinedText("WinStats", wBox.transform, "", 19, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -138f), new Vector2(470f, 70f), new Vector2(0.5f, 1f));
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -138f), new Vector2(480f, 70f), new Vector2(0.5f, 1f));
 
-        CreateSteampunkButton("WinPlayAgainBtn", wBox.transform, "PLAY AGAIN", new Vector2(0f, -34f), new Vector2(320f, 52f), () =>
+        CreateSteampunkButton("WinContinueMapBtn", wBox.transform, "CONTINUE TO WORLD MAP", new Vector2(0f, -34f), new Vector2(340f, 52f), () =>
+        {
+            if (GameManager.Instance != null) GameManager.Instance.ReturnToWorldMap(true);
+        });
+        CreateSteampunkButton("WinPlayAgainBtn", wBox.transform, "RESTART LEVEL", new Vector2(0f, -98f), new Vector2(340f, 48f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.RestartLevel();
         });
-        CreateSteampunkButton("WinTitleBtn", wBox.transform, "TITLE SCREEN", new Vector2(0f, -98f), new Vector2(320f, 48f), () =>
-        {
-            if (GameManager.Instance != null) GameManager.Instance.ReturnToTitle();
-        });
-        CreateSteampunkButton("WinQuitBtn", wBox.transform, "QUIT GAME", new Vector2(0f, -158f), new Vector2(320f, 48f), () =>
+        CreateSteampunkButton("WinQuitBtn", wBox.transform, "QUIT GAME", new Vector2(0f, -158f), new Vector2(340f, 48f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.QuitGame();
         });
@@ -567,9 +620,9 @@ public class UIManager : MonoBehaviour
         {
             if (GameManager.Instance != null) GameManager.Instance.RestartLevel();
         });
-        CreateSteampunkButton("GOTitleBtn", gBox.transform, "TITLE SCREEN", new Vector2(0f, -72f), new Vector2(320f, 48f), () =>
+        CreateSteampunkButton("GOMapBtn", gBox.transform, "CONTINUE TO WORLD MAP", new Vector2(0f, -72f), new Vector2(320f, 48f), () =>
         {
-            if (GameManager.Instance != null) GameManager.Instance.ReturnToTitle();
+            if (GameManager.Instance != null) GameManager.Instance.ReturnToWorldMap(true);
         });
         CreateSteampunkButton("GOQuitBtn", gBox.transform, "QUIT GAME", new Vector2(0f, -132f), new Vector2(320f, 48f), () =>
         {
@@ -658,11 +711,18 @@ public class UIManager : MonoBehaviour
     public void SetPauseMenuVisible(bool visible)
     {
         showPauseMenu = visible;
-        if (visible && AudioManager.Instance != null && pauseVolSlider != null)
+        if (visible && AudioManager.Instance != null)
         {
-            pauseVolSlider.SetValueWithoutNotify(AudioManager.Instance.MasterVolume);
+            if (pauseMusicSlider != null) pauseMusicSlider.SetValueWithoutNotify(AudioManager.Instance.MusicVolume);
+            if (pauseSfxSlider != null) pauseSfxSlider.SetValueWithoutNotify(AudioManager.Instance.SfxVolume);
+            if (pauseMuteBtnText != null) pauseMuteBtnText.text = AudioManager.Instance.IsMuted ? "UNMUTE AUDIO" : "MUTE AUDIO";
         }
         RefreshPanelVisibility();
+    }
+
+    public void SetBlasterEquippedUI(bool equipped)
+    {
+        if (blasterBadge != null) blasterBadge.SetActive(equipped);
     }
 
     public void ShowWinScreen(float time, int collected, int total)
@@ -1038,26 +1098,25 @@ public class UIManager : MonoBehaviour
             Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-46f, -4f), new Vector2(0.5f, 0.5f), 1.6f);
     }
 
-    private Slider CreateVolumeSlider(Transform parent, Vector2 anchoredPos)
+    private Slider CreateSeparatedVolumeSlider(Transform parent, string label, Vector2 anchoredPos, bool isMusic)
     {
-        GameObject row = CreateUIObject("VolumeRow", parent);
+        GameObject row = CreateUIObject("VolumeRow_" + label, parent);
         RectTransform rowRt = row.GetComponent<RectTransform>();
         rowRt.anchorMin = rowRt.anchorMax = new Vector2(0.5f, 0.5f);
         rowRt.pivot = new Vector2(0.5f, 0.5f);
         rowRt.anchoredPosition = anchoredPos;
-        rowRt.sizeDelta = new Vector2(320f, 34f);
+        rowRt.sizeDelta = new Vector2(320f, 32f);
 
-        CreateOutlinedText("VolLabel", row.transform, "VOLUME:", 15, FontStyle.Bold, new Color(1f, 0.86f, 0.44f), TextAnchor.MiddleLeft,
-            new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(88f, 28f), new Vector2(0f, 0.5f));
+        CreateOutlinedText("VolLabel", row.transform, label, 14, FontStyle.Bold, new Color(1f, 0.86f, 0.44f), TextAnchor.MiddleLeft,
+            new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(82f, 26f), new Vector2(0f, 0.5f));
 
         GameObject slGo = CreateUIObject("Slider", row.transform);
         RectTransform slRt = slGo.GetComponent<RectTransform>();
         slRt.anchorMin = slRt.anchorMax = new Vector2(1f, 0.5f);
         slRt.pivot = new Vector2(1f, 0.5f);
         slRt.anchoredPosition = Vector2.zero;
-        slRt.sizeDelta = new Vector2(226f, 28f);
+        slRt.sizeDelta = new Vector2(232f, 26f);
 
-        // Bespoke Clockwork Energy Tube Frame for the Volume Slider!
         CreateOrnatePanel("Bg", slGo.transform, barFrameSpr, Color.white, 3.2f,
             Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
 
@@ -1068,7 +1127,7 @@ public class UIManager : MonoBehaviour
         faRt.offsetMin = new Vector2(28f, 7f);
         faRt.offsetMax = new Vector2(-28f, -7f);
 
-        GameObject fill = CreateFlatPanel("Fill", fillArea.transform, new Color(0.14f, 0.94f, 1f, 1f),
+        GameObject fill = CreateFlatPanel("Fill", fillArea.transform, isMusic ? new Color(0.14f, 0.94f, 1f, 1f) : new Color(1f, 0.78f, 0.24f, 1f),
             Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f));
 
         GameObject handleArea = CreateUIObject("HandleArea", slGo.transform);
@@ -1082,7 +1141,7 @@ public class UIManager : MonoBehaviour
         RectTransform hRt = handle.GetComponent<RectTransform>();
         hRt.anchorMin = hRt.anchorMax = new Vector2(0.5f, 0.5f);
         hRt.pivot = new Vector2(0.5f, 0.5f);
-        hRt.sizeDelta = new Vector2(24f, 24f);
+        hRt.sizeDelta = new Vector2(22f, 22f);
         Image hImg = handle.AddComponent<Image>();
         Sprite knobSpr = TextureToSprite(dashIconTex);
         if (knobSpr != null)
@@ -1101,12 +1160,25 @@ public class UIManager : MonoBehaviour
         slider.handleRect = hRt;
         slider.minValue = 0f;
         slider.maxValue = 1f;
-        slider.value = (AudioManager.Instance != null) ? AudioManager.Instance.MasterVolume : 1f;
+        slider.value = isMusic
+            ? ((AudioManager.Instance != null) ? AudioManager.Instance.MusicVolume : SaveManager.MusicVolume)
+            : ((AudioManager.Instance != null) ? AudioManager.Instance.SfxVolume : SaveManager.SfxVolume);
         slider.onValueChanged.AddListener((v) =>
         {
-            if (AudioManager.Instance != null) AudioManager.Instance.SetVolume(v);
-            if (titleVolSlider != null && titleVolSlider != slider) titleVolSlider.SetValueWithoutNotify(v);
-            if (pauseVolSlider != null && pauseVolSlider != slider) pauseVolSlider.SetValueWithoutNotify(v);
+            if (isMusic)
+            {
+                if (AudioManager.Instance != null) AudioManager.Instance.SetMusicVolume(v);
+                else SaveManager.MusicVolume = v;
+                if (titleMusicSlider != null && titleMusicSlider != slider) titleMusicSlider.SetValueWithoutNotify(v);
+                if (pauseMusicSlider != null && pauseMusicSlider != slider) pauseMusicSlider.SetValueWithoutNotify(v);
+            }
+            else
+            {
+                if (AudioManager.Instance != null) AudioManager.Instance.SetSfxVolume(v);
+                else SaveManager.SfxVolume = v;
+                if (titleSfxSlider != null && titleSfxSlider != slider) titleSfxSlider.SetValueWithoutNotify(v);
+                if (pauseSfxSlider != null && pauseSfxSlider != slider) pauseSfxSlider.SetValueWithoutNotify(v);
+            }
         });
         return slider;
     }

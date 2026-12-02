@@ -8,6 +8,8 @@ public class GameManager : MonoBehaviour
     public static bool SkipTitleOnNextLoad { get; set; } = false;
 
     [Header("Game State")]
+    [SerializeField] private int levelIndex = 1;
+    [SerializeField] private string levelDisplayName = "LEVEL 1: REACTOR CAVES";
     [SerializeField] private int totalCrystals = 20;
     [SerializeField] private int maxLives = 3;
     [SerializeField] private float autoRespawnDelay = 0.75f;
@@ -24,6 +26,8 @@ public class GameManager : MonoBehaviour
     private bool isLevelComplete = false;
     private Vector3 currentCheckpointPos;
 
+    public int LevelIndex => levelIndex;
+    public string LevelDisplayName => levelDisplayName;
     public bool IsGamePaused => isPaused;
     public bool IsGameOver => isGameOver || isRespawning;
     public bool IsLevelComplete => isLevelComplete;
@@ -217,10 +221,18 @@ public class GameManager : MonoBehaviour
     {
         isLevelComplete = true;
         isTimerRunning = false;
+        SaveManager.MarkLevelCompleted(levelIndex, levelTimer, collectedCrystals);
         if (UIManager.Instance != null)
         {
             UIManager.Instance.ShowWinScreen(levelTimer, collectedCrystals, totalCrystals);
         }
+    }
+
+    public void ReturnToWorldMap(bool skipTitle = true)
+    {
+        SaveManager.SkipTitleOnMapReturn = skipTitle;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("WorldMap");
     }
 
     public void TogglePause()
@@ -246,14 +258,14 @@ public class GameManager : MonoBehaviour
 
     public void ReturnToTitle()
     {
-        SkipTitleOnNextLoad = false;
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        ReturnToWorldMap(false);
     }
 
     public void QuitGame()
     {
-#if UNITY_EDITOR
+#if UNITY_WEBGL
+        ReturnToWorldMap(false);
+#elif UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
         Application.Quit();

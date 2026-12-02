@@ -15,8 +15,9 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider2D))]
 public class FinalBoss : MonoBehaviour
 {
-    [Header("Stats")]
+    [Header("Stats & Escalating Tier (1=L1, 2=L2, 3=L3)")]
     [SerializeField] private string bossName = "DREAD CONDUIT OVERSEER";
+    [SerializeField] private int bossTier = 1;
     [SerializeField] private int maxHealth = 12;
     [SerializeField] private int contactDamage = 1;
 
@@ -33,6 +34,7 @@ public class FinalBoss : MonoBehaviour
     [SerializeField] private Sprite[] walkFrames; // 0:LeftLift 1:LeftSlam 2:RightLift 3:RightSlam
     [SerializeField] private Sprite[] angryWalkFrames; // 0..3 Enraged heavy stomping cycle
     [SerializeField] private Sprite[] projectileFrames;
+    [SerializeField] private Sprite[] zombieMinionFrames;
 
     [Header("Arena Environment & Linked Portal")]
     [SerializeField] private Transform arenaGroundTransform;
@@ -623,13 +625,22 @@ public class FinalBoss : MonoBehaviour
 
         if (hasTriggeredFinalFury)
         {
-            // FINAL FURY (<= 2 HP): 5-shot two-wave direct aimed barrage (3-shot aimed fan + 2-shot follow-up) — intense, hard-but-realistic dodge!
-            float speed = 14.2f;
-            FireAimedShot(muzzle, aimDir, 0f, speed, new Color(1f, 0.30f, 0.18f));
+            // FINAL FURY: Escalates sharply across Boss Tier 1 (5 shots), Tier 2 (6 shots + meteor storm), Tier 3 (7 shots + 5-meteor storm!)
+            float speed = 14.2f + (bossTier - 1) * 1.1f;
+            FireAimedShot(muzzle, aimDir, 0f, speed, new Color(1f, 0.28f, 0.16f));
             FireAimedShot(muzzle, aimDir, 14f, speed * 0.94f, new Color(1f, 0.45f, 0.20f));
             FireAimedShot(muzzle, aimDir, -14f, speed * 0.94f, new Color(1f, 0.45f, 0.20f));
+            if (bossTier >= 3)
+            {
+                FireAimedShot(muzzle, aimDir, 26f, speed * 0.88f, new Color(1f, 0.22f, 0.35f));
+                FireAimedShot(muzzle, aimDir, -26f, speed * 0.88f, new Color(1f, 0.22f, 0.35f));
+            }
+            if (bossTier >= 2)
+            {
+                LaunchMeteorSkyStorm(bossTier == 3 ? 5 : 3);
+            }
 
-            yield return new WaitForSeconds(0.24f);
+            yield return new WaitForSeconds(0.22f);
             if (!isDefeated && !isStaggered)
             {
                 Vector3 updatedTarget = (playerTransform != null) ? playerTransform.position : lockedTargetPos;
@@ -637,23 +648,51 @@ public class FinalBoss : MonoBehaviour
                 if (aimDir2.sqrMagnitude < 0.01f) aimDir2 = aimDir;
                 FireAimedShot(muzzle, aimDir2, 8f, speed * 0.98f, new Color(1f, 0.25f, 0.12f));
                 FireAimedShot(muzzle, aimDir2, -8f, speed * 0.98f, new Color(1f, 0.25f, 0.12f));
+                if (bossTier >= 2)
+                {
+                    FireAimedShot(muzzle, aimDir2, 0f, speed * 1.04f, new Color(1f, 0.18f, 0.18f));
+                }
             }
-            attackTimer = 1.45f;
+            attackTimer = Mathf.Max(0.95f, 1.45f - (bossTier - 1) * 0.22f);
         }
         else if (hasTriggeredHalfAngry)
         {
-            // HALF-HEALTH ANGRY (<= 6 HP): 3-shot direct aimed spread fan straight toward Kip!
-            float speed = 13.4f;
+            // HALF-HEALTH ANGRY: Tier 1 = 3-shot, Tier 2 = 4-shot + meteors, Tier 3 = 5-shot + meteors!
+            float speed = 13.4f + (bossTier - 1) * 0.9f;
             FireAimedShot(muzzle, aimDir, 0f, speed, new Color(1f, 0.42f, 0.18f));
             FireAimedShot(muzzle, aimDir, 15f, speed * 0.93f, new Color(1f, 0.62f, 0.22f));
             FireAimedShot(muzzle, aimDir, -15f, speed * 0.93f, new Color(1f, 0.62f, 0.22f));
-            attackTimer = 1.55f;
+            if (bossTier >= 2)
+            {
+                FireAimedShot(muzzle, aimDir, 26f, speed * 0.88f, new Color(1f, 0.32f, 0.22f));
+                LaunchMeteorSkyStorm(bossTier == 3 ? 4 : 2);
+            }
+            if (bossTier >= 3)
+            {
+                FireAimedShot(muzzle, aimDir, -26f, speed * 0.88f, new Color(1f, 0.32f, 0.22f));
+            }
+            attackTimer = Mathf.Max(1.05f, 1.55f - (bossTier - 1) * 0.22f);
         }
         else
         {
-            // PHASE 1 (12..7 HP): Fast single direct targeted shot straight at Kip one by one!
-            FireAimedShot(muzzle, aimDir, 0f, 12.6f, Color.white);
-            attackTimer = 1.25f;
+            // PHASE 1: Tier 1 = 1 shot, Tier 2 = rapid 2-shot volley, Tier 3 = 3-shot aimed fan + 2 sky meteors!
+            float speed = 12.6f + (bossTier - 1) * 0.8f;
+            FireAimedShot(muzzle, aimDir, 0f, speed, Color.white);
+            if (bossTier == 2)
+            {
+                yield return new WaitForSeconds(0.18f);
+                if (!isDefeated && !isStaggered)
+                {
+                    FireAimedShot(muzzle, aimDir, 0f, speed * 1.05f, new Color(1f, 0.72f, 0.30f));
+                }
+            }
+            else if (bossTier >= 3)
+            {
+                FireAimedShot(muzzle, aimDir, 13f, speed * 0.94f, new Color(1f, 0.56f, 0.24f));
+                FireAimedShot(muzzle, aimDir, -13f, speed * 0.94f, new Color(1f, 0.56f, 0.24f));
+                LaunchMeteorSkyStorm(2);
+            }
+            attackTimer = Mathf.Max(0.95f, 1.25f - (bossTier - 1) * 0.14f);
         }
 
         yield return new WaitForSeconds(0.24f);
@@ -686,6 +725,45 @@ public class FinalBoss : MonoBehaviour
         BossProjectile bp = projObj.AddComponent<BossProjectile>();
         // Direct laser-targeted shot (zero gravity drop so it flies straight at Kip's locked position!)
         bp.Launch(dir * speed, 0f, projectileFrames, tint);
+    }
+
+    private void LaunchMeteorSkyStorm(int count)
+    {
+        float arenaLeft = arenaMinX - 8.5f;
+        float arenaRight = arenaMaxX + 1.5f;
+        for (int i = 0; i < count; i++)
+        {
+            float rx = Mathf.Lerp(arenaLeft, arenaRight, (i + 0.5f) / Mathf.Max(1, count)) + Random.Range(-1.1f, 1.1f);
+            Vector3 skyPos = new Vector3(rx, startPos.y + 8.2f + i * 0.7f, 0f);
+            FireAimedShot(skyPos, Vector2.down, 0f, 8.8f + bossTier * 0.9f, new Color(1f, 0.35f, 0.18f));
+        }
+    }
+
+    private void SummonRiftZombieMinion()
+    {
+        if (zombieMinionFrames == null || zombieMinionFrames.Length == 0) return;
+        Vector3 spawnPos = new Vector3(Mathf.Clamp(transform.position.x - 3.5f, arenaMinX - 5f, arenaMaxX), startPos.y - 0.95f, 0f);
+        GameObject zGo = new GameObject("BossSummonedZombie");
+        zGo.transform.position = spawnPos;
+        zGo.transform.localScale = new Vector3(0.68f, 0.68f, 1f);
+        SpriteRenderer zsr = zGo.AddComponent<SpriteRenderer>();
+        zsr.sprite = zombieMinionFrames[0];
+        zsr.sortingOrder = 5;
+        SpriteFrameAnimator anim = zGo.AddComponent<SpriteFrameAnimator>();
+        anim.Configure(zsr, zombieMinionFrames, 7.5f);
+        BoxCollider2D zc = zGo.AddComponent<BoxCollider2D>();
+        zc.isTrigger = true;
+        zc.size = new Vector2(1.1f, 1.9f);
+        ZombieEnemy ze = zGo.AddComponent<ZombieEnemy>();
+        ze.Configure(arenaMinX - 8f, arenaMaxX + 2f, 2, 3.0f, null);
+        if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(spawnPos);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayZombieGroanSound();
+    }
+
+    public void TakeGunChipDamage()
+    {
+        if (isDefeated || !isSummonedByGem || isSpawningIn || hitCooldownTimer > 0f) return;
+        TakeBossDamage(1, false);
     }
 
     private void DisableLaser()
@@ -803,17 +881,31 @@ public class FinalBoss : MonoBehaviour
             return;
         }
 
-        // Angry Phase transitions: Half health (<= 6 HP) and Right Before Dying (<= 2 HP)
-        if (currentHealth <= 2 && !hasTriggeredFinalFury)
+        // Angry Phase transitions: Half health and Final Fury (<= 25% HP)
+        int furyThreshold = Mathf.Max(2, maxHealth / 5);
+        if (currentHealth <= furyThreshold && !hasTriggeredFinalFury)
         {
             hasTriggeredFinalFury = true;
             hasTriggeredHalfAngry = true;
+            if (bossTier >= 3) SummonRiftZombieMinion();
             StartCoroutine(AngryPhaseTransitionRoutine("FINAL FURY! RAPID TARGETED BARRAGE — STOMP HIS HEAD!"));
         }
         else if (currentHealth <= maxHealth / 2 && !hasTriggeredHalfAngry)
         {
             hasTriggeredHalfAngry = true;
-            StartCoroutine(AngryPhaseTransitionRoutine("THE OVERSEER IS ENRAGED! MULTI-SHOT TARGETING!"));
+            if (bossTier >= 3)
+            {
+                SummonRiftZombieMinion();
+                var p = GameObject.FindGameObjectWithTag("Player");
+                if (p != null)
+                {
+                    var pctrl = p.GetComponent<PlayerController>();
+                    if (pctrl != null) pctrl.EquipBlaster(true);
+                }
+            }
+            StartCoroutine(AngryPhaseTransitionRoutine(bossTier >= 3
+                ? "OMEGA OVERSEER ENRAGED! BLASTER ACTIVE — BLAST ZOMBIES & FLY OVER HIS HEAD!"
+                : "THE OVERSEER IS ENRAGED! MULTI-SHOT TARGETING!"));
         }
         else
         {

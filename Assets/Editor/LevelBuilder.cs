@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 
 public static class LevelBuilder
 {
-    private struct PlatformSweepBounds
+    internal struct PlatformSweepBounds
     {
         public string Name;
         public bool IsMoving;
@@ -61,7 +61,12 @@ public static class LevelBuilder
 
             // 2. Global Managers
             GameObject mgrGo = new GameObject("GameManagers");
-            mgrGo.AddComponent<GameManager>();
+            GameManager gm = mgrGo.AddComponent<GameManager>();
+            SerializedObject gmSo = new SerializedObject(gm);
+            gmSo.FindProperty("levelIndex").intValue = 1;
+            gmSo.FindProperty("levelDisplayName").stringValue = "LEVEL 1: REACTOR CAVES";
+            gmSo.ApplyModifiedProperties();
+
             UIManager uim = mgrGo.AddComponent<UIManager>();
             AudioManager am = mgrGo.AddComponent<AudioManager>();
             ParticleFXManager pfx = mgrGo.AddComponent<ParticleFXManager>();
@@ -108,6 +113,13 @@ public static class LevelBuilder
             amSo.FindProperty("bossTauntClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_boss_taunt.wav");
             amSo.FindProperty("bossStepClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_boss_step.wav");
             amSo.FindProperty("bossChargeClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_boss_charge.wav");
+            amSo.FindProperty("gunShootClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_gun_shoot.wav");
+            amSo.FindProperty("zombieGroanClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_zombie_groan.wav");
+            amSo.FindProperty("zombieDieClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_zombie_die.wav");
+            amSo.FindProperty("riftWarpClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_rift_warp.wav");
+            amSo.FindProperty("windWhooshClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_wind_whoosh.wav");
+            amSo.FindProperty("flightHumClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_flight_hum.wav");
+            amSo.FindProperty("mapUnlockClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_map_unlock.wav");
             amSo.ApplyModifiedProperties();
 
             // 3. Multi-Layer Parallax Cavern Background
@@ -175,6 +187,16 @@ public static class LevelBuilder
             playerSr.sprite = idleFrames[0];
             playerSr.sortingOrder = 10;
 
+            // Attach Aether Blaster Visual (hidden by default; shown automatically inside Zombie Rift Chambers / L3 Boss!)
+            GameObject blasterGo = new GameObject("AetherBlasterVisual");
+            blasterGo.transform.SetParent(visualsGo.transform);
+            blasterGo.transform.localPosition = new Vector3(0.55f, -0.02f, 0f);
+            blasterGo.transform.localScale = new Vector3(0.95f, 0.95f, 1f);
+            SpriteRenderer blasterSr = blasterGo.AddComponent<SpriteRenderer>();
+            blasterSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Characters/Kip_AetherBlaster.png");
+            blasterSr.sortingOrder = 12;
+            blasterSr.enabled = false;
+
             Animator playerAnim = visualsGo.AddComponent<Animator>();
             playerAnim.runtimeAnimatorController = kipController;
             playerAnim.applyRootMotion = false;
@@ -196,6 +218,8 @@ public static class LevelBuilder
             pcSo.FindProperty("fallSprite").objectReferenceValue = fallFrames[0];
             pcSo.FindProperty("hurtSprite").objectReferenceValue = hurtFrames[0];
             pcSo.FindProperty("dashSprite").objectReferenceValue = dashFrames[0];
+            pcSo.FindProperty("blasterRenderer").objectReferenceValue = blasterSr;
+            pcSo.FindProperty("blasterBoltSprite").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/BlasterBolt.png");
             SerializedProperty dfProp = pcSo.FindProperty("deathFrames");
             dfProp.arraySize = deathFrames.Length;
             for (int i = 0; i < deathFrames.Length; i++) dfProp.GetArrayElementAtIndex(i).objectReferenceValue = deathFrames[i];
@@ -979,6 +1003,7 @@ public static class LevelBuilder
             SerializedProperty bpProp = fbSo.FindProperty("projectileFrames");
             bpProp.arraySize = bossProjFrames.Length;
             for (int i = 0; i < bossProjFrames.Length; i++) bpProp.GetArrayElementAtIndex(i).objectReferenceValue = bossProjFrames[i];
+            fbSo.FindProperty("bossTier").intValue = 1;
             fbSo.ApplyModifiedProperties();
 
             // Ambient Cavern Bioluminescent Spores & Depth Mist across full level including Boss Arena
@@ -1022,7 +1047,7 @@ public static class LevelBuilder
         }
     }
 
-    private static void ValidateNoPlatformCollisions(List<PlatformSweepBounds> sweeps)
+    internal static void ValidateNoPlatformCollisions(List<PlatformSweepBounds> sweeps)
     {
         float margin = 0.25f;
         for (int i = 0; i < sweeps.Count; i++)
@@ -1045,7 +1070,7 @@ public static class LevelBuilder
         Debug.Log($"Validated {sweeps.Count} platforms: ZERO moving platform collisions or overlaps.");
     }
 
-    private static Sprite[] LoadFrames(string formatPath, int count)
+    internal static Sprite[] LoadFrames(string formatPath, int count)
     {
         Sprite[] frames = new Sprite[count];
         for (int i = 0; i < count; i++)
@@ -1060,7 +1085,7 @@ public static class LevelBuilder
         return frames;
     }
 
-    private static ParticleSystem CreateAmbientParticles(Transform parent, string name, Vector3 localPos, Vector3 boxSize,
+    internal static ParticleSystem CreateAmbientParticles(Transform parent, string name, Vector3 localPos, Vector3 boxSize,
         Color color, float rateOverTime, float lifetime, float size, float speed, Material mat, int sortingOrder,
         bool playOnAwake = true, float gravity = -0.15f, bool enableNoise = true)
     {
@@ -1113,7 +1138,7 @@ public static class LevelBuilder
         return ps;
     }
 
-    private static ParticleSystem CreateOrbitalVortexParticles(Transform parent, string name, Vector3 localPos,
+    internal static ParticleSystem CreateOrbitalVortexParticles(Transform parent, string name, Vector3 localPos,
         Color color, float rateOverTime, float lifetime, float size, float radius, float orbitalSpeed, Material mat,
         int sortingOrder, bool playOnAwake)
     {
@@ -1161,7 +1186,7 @@ public static class LevelBuilder
         return ps;
     }
 
-    private static ParticleSystem CreateThrusterParticles(Transform parent, string name, Vector3 localPos,
+    internal static ParticleSystem CreateThrusterParticles(Transform parent, string name, Vector3 localPos,
         float width, Color color, Material mat, int sortingOrder)
     {
         GameObject psGo = new GameObject(name);
@@ -1203,7 +1228,7 @@ public static class LevelBuilder
         return ps;
     }
 
-    private static ParticleSystem CreateSparkShowerParticles(Transform parent, string name, Vector3 localPos,
+    internal static ParticleSystem CreateSparkShowerParticles(Transform parent, string name, Vector3 localPos,
         Color color, float rate, Material mat, int sortingOrder)
     {
         GameObject psGo = new GameObject(name);
@@ -1246,7 +1271,7 @@ public static class LevelBuilder
         return ps;
     }
 
-    private static AnimatorController CreateKipAnimatorController(
+    internal static AnimatorController CreateKipAnimatorController(
         Sprite[] idleFrames, Sprite[] runFrames, Sprite[] jumpFrames, Sprite[] fallFrames, Sprite[] hurtFrames, Sprite[] dashFrames)
     {
         string ctrlPath = "Assets/Animations/KipAnimator.controller";
@@ -1381,7 +1406,7 @@ public static class LevelBuilder
         return clip;
     }
 
-    private static void ConfigureSpriteImporters()
+    internal static void ConfigureSpriteImporters()
     {
         string[] spriteGuids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Sprites" });
         foreach (string guid in spriteGuids)
@@ -1421,7 +1446,7 @@ public static class LevelBuilder
         }
     }
 
-    private static void ConfigureAudioImporters()
+    internal static void ConfigureAudioImporters()
     {
         string[] audioGuids = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio" });
         foreach (string guid in audioGuids)
@@ -1502,10 +1527,31 @@ public static class LevelBuilder
         Object.DestroyImmediate(tex);
     }
 
+    [MenuItem("Tools/Build Full Project 3 (All 4 Scenes + Windows Exe)")]
     public static void PerformBuild()
     {
         BuildScene();
         CaptureVerificationScreenshots();
+
+        Project3SceneBuilder.BuildLevel2Scene();
+        Project3SceneBuilder.BuildLevel3Scene();
+        Project3SceneBuilder.BuildWorldMapScene();
+
+        string[] allScenes = new[]
+        {
+            "Assets/Scenes/WorldMap.unity",
+            "Assets/Scenes/Level1.unity",
+            "Assets/Scenes/Level2.unity",
+            "Assets/Scenes/Level3.unity"
+        };
+
+        EditorBuildSettings.scenes = new EditorBuildSettingsScene[]
+        {
+            new EditorBuildSettingsScene(allScenes[0], true),
+            new EditorBuildSettingsScene(allScenes[1], true),
+            new EditorBuildSettingsScene(allScenes[2], true),
+            new EditorBuildSettingsScene(allScenes[3], true)
+        };
 
         string buildDir = "Builds/KipCavernConduit_Windows";
         if (!Directory.Exists(buildDir))
@@ -1516,17 +1562,60 @@ public static class LevelBuilder
         string exePath = Path.Combine(buildDir, "KipCavernConduit.exe");
         BuildPlayerOptions options = new BuildPlayerOptions
         {
-            scenes = new[] { "Assets/Scenes/Level1.unity" },
+            scenes = allScenes,
             locationPathName = exePath,
             target = BuildTarget.StandaloneWindows64,
             options = BuildOptions.None
         };
 
         var report = BuildPipeline.BuildPlayer(options);
-        Debug.Log($"Build completed with result: {report.summary.result}, total size: {report.summary.totalSize} bytes");
+        Debug.Log($"Windows Build completed with result: {report.summary.result}, total size: {report.summary.totalSize} bytes");
         if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
         {
             throw new System.Exception("Standalone build failed: " + report.summary.result);
+        }
+    }
+
+    [MenuItem("Tools/Build WebGL (itch.io)")]
+    public static void PerformWebGLBuild()
+    {
+        if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
+        {
+            throw new System.Exception("WebGL Build Support module is not installed for this Unity Editor. Install 'WebGL Build Support' in Unity Hub first.");
+        }
+
+        BuildScene();
+        Project3SceneBuilder.BuildLevel2Scene();
+        Project3SceneBuilder.BuildLevel3Scene();
+        Project3SceneBuilder.BuildWorldMapScene();
+
+        string[] allScenes = new[]
+        {
+            "Assets/Scenes/WorldMap.unity",
+            "Assets/Scenes/Level1.unity",
+            "Assets/Scenes/Level2.unity",
+            "Assets/Scenes/Level3.unity"
+        };
+
+        string webDir = "Builds/KipCavernConduit_WebGL";
+        if (!Directory.Exists(webDir)) Directory.CreateDirectory(webDir);
+
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback = true;
+
+        BuildPlayerOptions options = new BuildPlayerOptions
+        {
+            scenes = allScenes,
+            locationPathName = webDir,
+            target = BuildTarget.WebGL,
+            options = BuildOptions.None
+        };
+
+        var report = BuildPipeline.BuildPlayer(options);
+        Debug.Log($"WebGL Build completed with result: {report.summary.result}, total size: {report.summary.totalSize} bytes");
+        if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+        {
+            throw new System.Exception("WebGL build failed: " + report.summary.result);
         }
     }
 }

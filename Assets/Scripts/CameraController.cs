@@ -12,6 +12,10 @@ public class CameraController : MonoBehaviour
     [SerializeField] private Vector2 minBounds = new Vector2(-5f, -1f);
     [SerializeField] private Vector2 maxBounds = new Vector2(241.5f, 22f);
 
+    private Vector2 defaultMinBounds;
+    private Vector2 defaultMaxBounds;
+    private bool boundsInitialized;
+
     private float shakeDuration;
     private float shakeMaxDuration;
     private float shakeMagnitude;
@@ -33,6 +37,40 @@ public class CameraController : MonoBehaviour
         Instance = this;
         baseFollowPos = transform.position;
         hasInitializedPos = true;
+        defaultMinBounds = minBounds;
+        defaultMaxBounds = maxBounds;
+        boundsInitialized = true;
+    }
+
+    public void SetTemporaryBounds(Vector2 tempMin, Vector2 tempMax, Vector3 snapTargetPos)
+    {
+        if (!boundsInitialized)
+        {
+            defaultMinBounds = minBounds;
+            defaultMaxBounds = maxBounds;
+            boundsInitialized = true;
+        }
+        minBounds = tempMin;
+        maxBounds = tempMax;
+        baseFollowPos = new Vector3(
+            Mathf.Clamp(snapTargetPos.x, minBounds.x, maxBounds.x),
+            Mathf.Clamp(snapTargetPos.y + offset.y, minBounds.y, maxBounds.y),
+            offset.z);
+        transform.position = baseFollowPos;
+    }
+
+    public void RestoreDefaultBounds(Vector3 snapTargetPos)
+    {
+        if (boundsInitialized)
+        {
+            minBounds = defaultMinBounds;
+            maxBounds = defaultMaxBounds;
+        }
+        baseFollowPos = new Vector3(
+            Mathf.Clamp(snapTargetPos.x, minBounds.x, maxBounds.x),
+            Mathf.Clamp(snapTargetPos.y + offset.y, minBounds.y, maxBounds.y),
+            offset.z);
+        transform.position = baseFollowPos;
     }
 
     private void LateUpdate()

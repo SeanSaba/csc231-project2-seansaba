@@ -119,6 +119,11 @@ public class PlayerHealth : MonoBehaviour
         if (playerController != null)
         {
             playerController.ResetState(checkpointPos);
+            playerController.EquipBlaster(false);
+        }
+        if (CameraController.Instance != null)
+        {
+            CameraController.Instance.RestoreDefaultBounds(checkpointPos);
         }
         if (UIManager.Instance != null)
         {
