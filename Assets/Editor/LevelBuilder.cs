@@ -120,6 +120,8 @@ public static class LevelBuilder
             amSo.FindProperty("windWhooshClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_wind_whoosh.wav");
             amSo.FindProperty("flightHumClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_flight_hum.wav");
             amSo.FindProperty("mapUnlockClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_map_unlock.wav");
+            amSo.FindProperty("zombiesComingClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_zombies_coming.wav");
+            amSo.FindProperty("zombieHordeClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_zombie_horde.wav");
             amSo.ApplyModifiedProperties();
 
             // 3. Multi-Layer Parallax Cavern Background
@@ -924,10 +926,10 @@ public static class LevelBuilder
             // Solid Invisible End-of-Level Barrier right behind the final portal (Kip physically CANNOT walk/dash/fall past the portal!)
             GameObject endBarrier = new GameObject("EndOfLevelBarrier");
             endBarrier.transform.SetParent(levelParent.transform);
-            endBarrier.transform.position = new Vector3(250.45f, 8.0f, 0f);
+            endBarrier.transform.position = new Vector3(249.60f, 8.0f, 0f);
             BoxCollider2D endBarrierCol = endBarrier.AddComponent<BoxCollider2D>();
             endBarrierCol.isTrigger = false;
-            endBarrierCol.size = new Vector2(1.0f, 24.0f);
+            endBarrierCol.size = new Vector2(1.1f, 28.0f);
 
             // Solid Invisible Start-of-Level Left Boundary so Kip cannot fall off behind Spawn
             GameObject startBarrier = new GameObject("StartOfLevelBarrier");
@@ -937,11 +939,11 @@ public static class LevelBuilder
             startBarrierCol.isTrigger = false;
             startBarrierCol.size = new Vector2(1.0f, 24.0f);
 
-            // Animated Interactive Core Reactor Goal Portal at the EXACT END of the Boss Block (X=248.4, platform ends at 250.2 — NOTHING after portal!)
+            // Animated Interactive Core Reactor Goal Portal at the EXACT END of the Boss Block (X=248.4, 100% grounded on [223.8..250.2]!)
             // Locked until the Final Boss is defeated by a head stomp!
             GameObject goalObj = new GameObject("CoreReactorGoal");
             goalObj.transform.SetParent(levelParent.transform);
-            goalObj.transform.position = new Vector3(248.4f, 2.6f + 1.50f, 0f);
+            goalObj.transform.position = new Vector3(248.4f, 2.6f + 1.42f, 0f);
             goalObj.transform.localScale = new Vector3(1.12f, 1.12f, 1f);
             SpriteRenderer goalSr = goalObj.AddComponent<SpriteRenderer>();
             goalSr.sprite = portalFrames[0];

@@ -118,6 +118,8 @@ public static class Project3SceneBuilder
         amSo.FindProperty("windWhooshClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_wind_whoosh.wav");
         amSo.FindProperty("flightHumClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_flight_hum.wav");
         amSo.FindProperty("mapUnlockClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_map_unlock.wav");
+        amSo.FindProperty("zombiesComingClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_zombies_coming.wav");
+        amSo.FindProperty("zombieHordeClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/sfx_zombie_horde.wav");
         amSo.ApplyModifiedProperties();
     }
 
@@ -167,7 +169,7 @@ public static class Project3SceneBuilder
 
         SerializedObject camSo = new SerializedObject(camCtrl);
         camSo.FindProperty("minBounds").vector2Value = new Vector2(-1.5f, -2.0f);
-        camSo.FindProperty("maxBounds").vector2Value = isL3 ? new Vector2(368.0f, 14.0f) : new Vector2(309.5f, 11.0f);
+        camSo.FindProperty("maxBounds").vector2Value = isL3 ? new Vector2(360.2f, 14.0f) : new Vector2(303.2f, 11.0f);
         camSo.ApplyModifiedProperties();
 
         // 2. Global Managers
@@ -518,7 +520,7 @@ public static class Project3SceneBuilder
                     {
                         GameObject brz = new GameObject("VolcanicFireBrazier");
                         brz.transform.SetParent(propsParent.transform);
-                        brz.transform.position = new Vector3(centerX + sign * bx, topY + 0.72f, 0f);
+                        brz.transform.position = new Vector3(centerX + sign * bx, topY + 0.58f, 0f);
                         brz.transform.localScale = new Vector3(0.82f, 0.82f, 1f);
                         SpriteRenderer bsr = brz.AddComponent<SpriteRenderer>();
                         bsr.sprite = shroomSpr;
@@ -530,12 +532,12 @@ public static class Project3SceneBuilder
                     }
                 }
             }
-            // Level 2 Gale & Rift Catacombs: Glowing arcane rift crystals planted cleanly along major catacomb decks!
+            // Level 2 Gale & Rift Catacombs: Glowing arcane rift crystals planted firmly into major catacomb decks!
             else if (!isL3 && shroomSpr != null && totalW >= 11.0f && !name.Contains("BossArena"))
             {
                 GameObject cryProp = new GameObject("RiftCrystalPillar");
                 cryProp.transform.SetParent(propsParent.transform);
-                cryProp.transform.position = new Vector3(centerX - totalW * 0.5f + 1.4f, topY + 0.72f, 0f);
+                cryProp.transform.position = new Vector3(centerX - totalW * 0.5f + 1.4f, topY + 0.58f, 0f);
                 cryProp.transform.localScale = new Vector3(0.82f, 0.82f, 1f);
                 SpriteRenderer csr = cryProp.AddComponent<SpriteRenderer>();
                 csr.sprite = shroomSpr;
@@ -822,7 +824,7 @@ public static class Project3SceneBuilder
         {
             GameObject cp = new GameObject(name);
             cp.transform.SetParent(collectiblesParent.transform);
-            cp.transform.position = new Vector3(x, surfaceTopY + 0.67f, 0f);
+            cp.transform.position = new Vector3(x, surfaceTopY + 0.60f, 0f);
             cp.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
             SpriteRenderer sr = cp.AddComponent<SpriteRenderer>();
             sr.sprite = beaconInactiveSpr;
@@ -845,7 +847,7 @@ public static class Project3SceneBuilder
         {
             GameObject sign = new GameObject($"TutorialSign_{title}");
             sign.transform.SetParent(tutorialsParent.transform);
-            sign.transform.position = new Vector3(x, surfaceTopY + 0.78f, 0f);
+            sign.transform.position = new Vector3(x, surfaceTopY + 0.64f, 0f);
             sign.transform.localScale = new Vector3(0.72f, 0.72f, 1f);
             SpriteRenderer sr = sign.AddComponent<SpriteRenderer>();
             sr.sprite = lanternSpr;
@@ -862,9 +864,10 @@ public static class Project3SceneBuilder
         {
             if (spr == null) return;
             float worldHalfH = (spr.rect.height / 100f) * 0.5f * scale;
+            float firmSink = Mathf.Max(sinkDepth, 0.28f);
             GameObject prop = new GameObject(spr.name);
             prop.transform.SetParent(propsParent.transform);
-            prop.transform.position = new Vector3(x, surfaceTopY + worldHalfH - sinkDepth, 0f);
+            prop.transform.position = new Vector3(x, surfaceTopY + worldHalfH - firmSink, 0f);
             prop.transform.localScale = new Vector3(scale, scale, 1f);
             SpriteRenderer sr = prop.AddComponent<SpriteRenderer>();
             sr.sprite = spr;
@@ -923,14 +926,14 @@ public static class Project3SceneBuilder
             renderer.material = dustMat;
         };
 
-        // NEW PROJECT 3 HELPER: Dimensional Zombie Rift Portal + Sealed Underground Zombie Rift Chamber!
+        // NEW PROJECT 3 HELPER: Dimensional Zombie Rift Portal + Creative 3-Tiered Zombie Rift Arena!
         System.Action<float, float, int, int, float, string> createZombieRiftEncounter =
             (entryX, entryFloorY, chamberIndex, zombieCount, zombieSpeed, name) =>
         {
             float chCenterX = entryX;
             float chFloorY = -26.0f;
-            float chCeilY = -17.0f;
-            float chHalfW = 19.0f; // 38 units wide chamber!
+            float chCeilY = -14.2f; // Tall 11.8-unit 3-tiered zombie combat arena!
+            float chHalfW = 19.0f;  // 38 units wide chamber!
             float chMinX = chCenterX - chHalfW;
             float chMaxX = chCenterX + chHalfW;
 
@@ -942,12 +945,12 @@ public static class Project3SceneBuilder
             {
                 GameObject chBg = new GameObject("RiftChamber_Backdrop");
                 chBg.transform.SetParent(encRoot.transform);
-                chBg.transform.position = new Vector3(chCenterX, chFloorY + 4.5f, 15f);
-                chBg.transform.localScale = new Vector3(2.8f, 1.35f, 1f);
+                chBg.transform.position = new Vector3(chCenterX, chFloorY + 6.0f, 15f);
+                chBg.transform.localScale = new Vector3(2.85f, 1.75f, 1f);
                 SpriteRenderer bsr = chBg.AddComponent<SpriteRenderer>();
                 bsr.sprite = bgSprite;
                 bsr.sortingOrder = -55;
-                bsr.color = new Color(0.36f, 0.16f, 0.52f, 1f);
+                bsr.color = new Color(0.38f, 0.16f, 0.54f, 1f);
             }
 
             // 2. Chamber Solid Floor, Ceiling, Left Wall, Right Wall
@@ -959,67 +962,99 @@ public static class Project3SceneBuilder
             flSr.drawMode = SpriteDrawMode.Tiled;
             flSr.size = new Vector2(chHalfW * 2f + 2f, 1.2f);
             flSr.sortingOrder = 2;
-            flSr.color = new Color(0.75f, 0.55f, 0.95f, 1f);
+            flSr.color = new Color(0.78f, 0.58f, 0.98f, 1f);
             BoxCollider2D flCol = chFloor.AddComponent<BoxCollider2D>();
             flCol.size = new Vector2(chHalfW * 2f + 2f, 1.2f);
 
             GameObject chCeil = new GameObject("RiftChamber_Ceiling");
             chCeil.transform.SetParent(encRoot.transform);
-            chCeil.transform.position = new Vector3(chCenterX, chCeilY + 1.2f, 0f);
+            chCeil.transform.position = new Vector3(chCenterX, chCeilY + 1.4f, 0f);
             SpriteRenderer clSr = chCeil.AddComponent<SpriteRenderer>();
             clSr.sprite = foundationSprite;
             clSr.drawMode = SpriteDrawMode.Tiled;
-            clSr.size = new Vector2(chHalfW * 2f + 4f, 2.4f);
+            clSr.size = new Vector2(chHalfW * 2f + 4f, 2.8f);
             clSr.sortingOrder = 2;
-            clSr.color = new Color(0.45f, 0.25f, 0.62f, 1f);
+            clSr.color = new Color(0.48f, 0.28f, 0.65f, 1f);
             BoxCollider2D clCol = chCeil.AddComponent<BoxCollider2D>();
-            clCol.size = new Vector2(chHalfW * 2f + 4f, 2.4f);
+            clCol.size = new Vector2(chHalfW * 2f + 4f, 2.8f);
 
             foreach (float side in new[] { -1f, 1f })
             {
                 GameObject wall = new GameObject(side < 0f ? "RiftChamber_WallL" : "RiftChamber_WallR");
                 wall.transform.SetParent(encRoot.transform);
-                wall.transform.position = new Vector3(chCenterX + side * (chHalfW + 0.8f), chFloorY + 4.5f, 0f);
+                wall.transform.position = new Vector3(chCenterX + side * (chHalfW + 0.8f), chFloorY + 6.0f, 0f);
                 SpriteRenderer wsr = wall.AddComponent<SpriteRenderer>();
                 wsr.sprite = foundationSprite;
                 wsr.drawMode = SpriteDrawMode.Tiled;
-                wsr.size = new Vector2(1.6f, 11.5f);
+                wsr.size = new Vector2(1.6f, 14.5f);
                 wsr.sortingOrder = 3;
-                wsr.color = new Color(0.50f, 0.30f, 0.68f, 1f);
+                wsr.color = new Color(0.52f, 0.32f, 0.70f, 1f);
                 BoxCollider2D wCol = wall.AddComponent<BoxCollider2D>();
-                wCol.size = new Vector2(1.6f, 11.5f);
+                wCol.size = new Vector2(1.6f, 14.5f);
             }
 
-            // Two tactical elevated ledges inside the Zombie Rift Chamber for dodging & firing!
-            foreach (float lx in new[] { chCenterX - 6.0f, chCenterX + 6.0f })
+            // 3. Creative Multi-Tiered Higher Floors WITH Grounded Support Pillars (so every structure is attached to the ground!)
+            //    Each entry stores (centerX, walkableTopY, halfWidth) for spawning higher-floor zombies!
+            List<Vector3> highFloorList = new List<Vector3>();
+
+            System.Action<float, float, float, string> addGroundedTierFloor = (fx, topY, width, floorName) =>
             {
-                GameObject ledge = new GameObject("RiftChamber_TacticalLedge");
-                ledge.transform.SetParent(encRoot.transform);
-                ledge.transform.position = new Vector3(lx, chFloorY + 2.4f, 0f);
-                SpriteRenderer lsr = ledge.AddComponent<SpriteRenderer>();
+                float deckH = 0.75f;
+                GameObject deck = new GameObject(floorName);
+                deck.transform.SetParent(encRoot.transform);
+                deck.transform.position = new Vector3(fx, topY - deckH * 0.5f, 0f);
+                SpriteRenderer lsr = deck.AddComponent<SpriteRenderer>();
                 lsr.sprite = metalConduit;
                 lsr.drawMode = SpriteDrawMode.Tiled;
-                lsr.size = new Vector2(4.6f, 0.75f);
+                lsr.size = new Vector2(width, deckH);
                 lsr.sortingOrder = 2;
-                lsr.color = new Color(0.82f, 0.68f, 1f, 1f);
-                BoxCollider2D lCol = ledge.AddComponent<BoxCollider2D>();
-                lCol.size = new Vector2(4.6f, 0.75f);
-            }
+                lsr.color = new Color(0.84f, 0.68f, 1f, 1f);
+                BoxCollider2D lCol = deck.AddComponent<BoxCollider2D>();
+                lCol.size = new Vector2(width, deckH);
+
+                // Grounded twin structural support columns descending flush to the chamber floor!
+                float colTopY = topY - deckH + 0.08f;
+                float colH = Mathf.Max(0.8f, colTopY - chFloorY);
+                float colOffset = width * 0.38f;
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    GameObject pillar = new GameObject(floorName + "_SupportPillar");
+                    pillar.transform.SetParent(encRoot.transform);
+                    pillar.transform.position = new Vector3(fx + s * colOffset, chFloorY + colH * 0.5f, 0f);
+                    SpriteRenderer psr = pillar.AddComponent<SpriteRenderer>();
+                    psr.sprite = foundationSprite;
+                    psr.drawMode = SpriteDrawMode.Tiled;
+                    psr.size = new Vector2(0.65f, colH);
+                    psr.sortingOrder = -2;
+                    psr.color = new Color(0.45f, 0.30f, 0.60f, 1f);
+                }
+
+                highFloorList.Add(new Vector3(fx, topY, width * 0.5f));
+            };
+
+            // Mid-Tier Elevated Floors (+2.9 units above ground — crisp normal jump!)
+            addGroundedTierFloor(chCenterX - 9.8f, chFloorY + 2.9f, 6.8f, "RiftFloor_MidLeft");
+            addGroundedTierFloor(chCenterX,        chFloorY + 2.9f, 6.8f, "RiftFloor_MidCenter");
+            addGroundedTierFloor(chCenterX + 9.8f, chFloorY + 2.9f, 6.8f, "RiftFloor_MidRight");
+
+            // Upper-Tier High Floors (+5.75 units above ground — jump from mid-tier or double-dash up!)
+            addGroundedTierFloor(chCenterX - 5.0f, chFloorY + 5.75f, 6.4f, "RiftFloor_UpperLeft");
+            addGroundedTierFloor(chCenterX + 5.0f, chFloorY + 5.75f, 6.4f, "RiftFloor_UpperRight");
 
             // Ambient violet spores inside chamber
             LevelBuilder.CreateAmbientParticles(encRoot.transform, "RiftChamberSpores",
-                new Vector3(chCenterX, chFloorY + 4.2f, 0f), new Vector3(34f, 7f, 1f),
-                new Color(0.85f, 0.35f, 1f, 0.62f), 16f, 3.5f, 0.20f, 0.5f, sparkleMat, 1, true, -0.04f, true);
+                new Vector3(chCenterX, chFloorY + 5.5f, 0f), new Vector3(34f, 9.5f, 1f),
+                new Color(0.85f, 0.35f, 1f, 0.62f), 18f, 3.5f, 0.20f, 0.5f, sparkleMat, 1, true, -0.04f, true);
 
-            // 3. Return Rift Portal at the RIGHT side of the Zombie Chamber (Spawns zombies from BACK on entry + 30s Timer!)
+            // 4. Return Rift Portal planted FLUSH ON THE GROUND at the right side of the Zombie Chamber!
             Vector3 returnExitPos = new Vector3(entryX + 2.9f, entryFloorY + 1.05f, 0f);
             GameObject retPortalGo = new GameObject("RiftPortal_Return");
             retPortalGo.transform.SetParent(encRoot.transform);
-            retPortalGo.transform.position = new Vector3(chMaxX - 2.6f, chFloorY + 1.55f, 0f);
+            retPortalGo.transform.position = new Vector3(chMaxX - 2.4f, chFloorY + 1.24f, 0f);
             retPortalGo.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
             SpriteRenderer retSr = retPortalGo.AddComponent<SpriteRenderer>();
             retSr.sprite = riftPortalFrames[0];
-            retSr.sortingOrder = 4;
+            retSr.sortingOrder = 1; // Grounded cleanly behind floor front lip!
             addFrameAnimator(retPortalGo, retSr, riftPortalFrames, 9f, false, false, true);
             BoxCollider2D retCol = retPortalGo.AddComponent<BoxCollider2D>();
             retCol.isTrigger = true;
@@ -1030,16 +1065,15 @@ public static class Project3SceneBuilder
             LevelBuilder.CreateOrbitalVortexParticles(retPortalGo.transform, "ReturnRiftVortex", Vector3.zero,
                 new Color(0.35f, 1f, 0.92f, 0.85f), 14f, 1.2f, 0.22f, 0.60f, 4.0f, sparkleMat, 5, true);
 
-            // 4. Entry Rift Portal on the Main Level Path (Removed ONLY after Kip completes the challenge!)
-            // ZERO zombies are pre-spawned here — they spawn dynamically from the BACK the instant Kip enters!
-            Vector3 chamberSpawnPos = new Vector3(chMinX + 2.8f, chFloorY + 1.15f, 0f);
+            // 5. Entry Rift Portal planted FLUSH ON THE GROUND on the Main Level Path (Removed ONLY after finishing challenge!)
+            Vector3 chamberSpawnPos = new Vector3(chMinX + 2.6f, chFloorY + 1.05f, 0f);
             GameObject entryGo = new GameObject($"RiftPortal_Entry_{name}");
             entryGo.transform.SetParent(encRoot.transform);
-            entryGo.transform.position = new Vector3(entryX, entryFloorY + 1.48f, 0f);
+            entryGo.transform.position = new Vector3(entryX, entryFloorY + 1.24f, 0f);
             entryGo.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
             SpriteRenderer entrySr = entryGo.AddComponent<SpriteRenderer>();
             entrySr.sprite = riftPortalFrames[0];
-            entrySr.sortingOrder = 4;
+            entrySr.sortingOrder = 1; // Grounded cleanly into stone surface!
             addFrameAnimator(entryGo, entrySr, riftPortalFrames, 9f, false, false, true);
             BoxCollider2D entryCol = entryGo.AddComponent<BoxCollider2D>();
             entryCol.isTrigger = true;
@@ -1049,13 +1083,13 @@ public static class Project3SceneBuilder
             SerializedObject entSo = new SerializedObject(entryPortal);
             entSo.FindProperty("isReturnPortal").boolValue = false;
             entSo.FindProperty("destinationPos").vector3Value = chamberSpawnPos;
-            entSo.FindProperty("chamberCameraMin").vector2Value = new Vector2(chMinX + 9.2f, chFloorY + 4.4f);
-            entSo.FindProperty("chamberCameraMax").vector2Value = new Vector2(chMaxX - 9.2f, chFloorY + 4.8f);
+            entSo.FindProperty("chamberCameraMin").vector2Value = new Vector2(chMinX + 9.2f, chFloorY + 5.6f);
+            entSo.FindProperty("chamberCameraMax").vector2Value = new Vector2(chMaxX - 9.2f, chFloorY + 6.4f);
             entSo.FindProperty("linkedReturnPortal").objectReferenceValue = retPortal;
             entSo.FindProperty("portalRenderer").objectReferenceValue = entrySr;
             entSo.ApplyModifiedProperties();
 
-            // Wire dynamic back-spawning wave, 3-hit zombie HP, 30-second countdown timer & linkedEntryPortal onto Return Portal!
+            // Wire dynamic back-spawning + higher-floor zombie waves, 3-hit HP, 30s timer & linkedEntryPortal onto Return Portal!
             SerializedObject retSo = new SerializedObject(retPortal);
             retSo.FindProperty("isReturnPortal").boolValue = true;
             retSo.FindProperty("destinationPos").vector3Value = returnExitPos;
@@ -1069,6 +1103,12 @@ public static class Project3SceneBuilder
             retSo.FindProperty("chamberMinX").floatValue = chMinX;
             retSo.FindProperty("chamberMaxX").floatValue = chMaxX;
             retSo.FindProperty("chamberFloorY").floatValue = chFloorY;
+            SerializedProperty hfProp = retSo.FindProperty("highFloorSpawns");
+            hfProp.arraySize = highFloorList.Count;
+            for (int h = 0; h < highFloorList.Count; h++)
+            {
+                hfProp.GetArrayElementAtIndex(h).vector3Value = highFloorList[h];
+            }
             retSo.ApplyModifiedProperties();
 
             LevelBuilder.CreateOrbitalVortexParticles(entryGo.transform, "EntryRiftVortex", Vector3.zero,
@@ -1202,10 +1242,10 @@ public static class Project3SceneBuilder
             createCrystal(265.2f, 5.8f); // Crystal #24!
 
             bossSanctuaryX = 276.0f;
-            bossArenaCenterX = 297.5f;
-            bossX = 304.0f;
-            goalX = 311.5f;
-            endBarrierX = 313.6f;
+            bossArenaCenterX = 297.5f; // BossArenaBlock spans [283.1 .. 311.9]
+            bossX = 302.0f;
+            goalX = 309.5f;            // Entire Core Reactor Portal [308.1 .. 310.9] sits 100% ON solid ground!
+            endBarrierX = 310.7f;      // Solid invisible wall right behind portal — Kip CANNOT surpass it!
         }
         else
         {
@@ -1337,10 +1377,10 @@ public static class Project3SceneBuilder
             createCrystal(321.2f, 6.4f); // Crystal #28!
 
             bossSanctuaryX = 332.0f;
-            bossArenaCenterX = 354.5f;
-            bossX = 362.0f;
-            goalX = 370.2f;
-            endBarrierX = 372.4f;
+            bossArenaCenterX = 354.5f; // BossArenaBlock spans [340.1 .. 368.9]
+            bossX = 359.0f;
+            goalX = 366.5f;            // Entire Core Reactor Portal [365.1 .. 367.9] sits 100% ON solid obsidian ground!
+            endBarrierX = 367.7f;      // Solid invisible wall right behind portal — Kip CANNOT walk/dash/fly past it!
         }
 
         // ==================== ORANGE GEM SANCTUARY + ESCALATING FINAL BOSS ARENA ====================
@@ -1379,14 +1419,15 @@ public static class Project3SceneBuilder
 
         GameObject endBarrier = new GameObject("EndOfLevelBarrier");
         endBarrier.transform.SetParent(levelParent.transform);
-        endBarrier.transform.position = new Vector3(endBarrierX, 8.0f, 0f);
+        endBarrier.transform.position = new Vector3(endBarrierX, 10.0f, 0f);
         BoxCollider2D endBarrierCol = endBarrier.AddComponent<BoxCollider2D>();
-        endBarrierCol.size = new Vector2(1.0f, 28.0f);
+        endBarrierCol.isTrigger = false;
+        endBarrierCol.size = new Vector2(1.2f, 36.0f);
 
-        // Core Reactor Goal Portal (Locked until Boss dies!)
+        // Core Reactor Goal Portal (100% ON THE GROUND, Locked until Boss dies!)
         GameObject goalObj = new GameObject("CoreReactorGoal");
         goalObj.transform.SetParent(levelParent.transform);
-        goalObj.transform.position = new Vector3(goalX, arenaY + 1.50f, 0f);
+        goalObj.transform.position = new Vector3(goalX, arenaY + 1.42f, 0f);
         goalObj.transform.localScale = new Vector3(1.12f, 1.12f, 1f);
         SpriteRenderer goalSr = goalObj.AddComponent<SpriteRenderer>();
         goalSr.sprite = portalFrames[0];
@@ -1416,11 +1457,11 @@ public static class Project3SceneBuilder
         gzSo.FindProperty("lockedByBoss").boolValue = true;
         gzSo.ApplyModifiedProperties();
 
-        // ESCALATING FINAL BOSS (Tier 2 in Level 2, Tier 3 in Level 3!)
+        // ESCALATING FINAL BOSS (Tier 2 in Level 2, Tier 3 in Level 3 — Boots planted flush on arena floor!)
         GameObject bossObj = new GameObject(isL3 ? "FinalBoss_OmegaOverseer" : "FinalBoss_StormOverseer");
         bossObj.transform.SetParent(enemiesParent.transform);
         float bossScale = isL3 ? 1.38f : 1.24f;
-        bossObj.transform.position = new Vector3(bossX, arenaY + 1.50f * bossScale, 0f);
+        bossObj.transform.position = new Vector3(bossX, arenaY + 1.36f * bossScale, 0f);
         bossObj.transform.localScale = new Vector3(bossScale, bossScale, 1f);
 
         SpriteRenderer bossSr = bossObj.AddComponent<SpriteRenderer>();
@@ -1440,7 +1481,7 @@ public static class Project3SceneBuilder
         fbSo.FindProperty("contactDamage").intValue = 1;
         fbSo.FindProperty("activationDistance").floatValue = 18.0f;
         fbSo.FindProperty("arenaMinX").floatValue = bossArenaCenterX - 11.5f;
-        fbSo.FindProperty("arenaMaxX").floatValue = bossArenaCenterX + 10.5f;
+        fbSo.FindProperty("arenaMaxX").floatValue = bossArenaCenterX + 8.5f;
         fbSo.FindProperty("moveSpeed").floatValue = isL3 ? 3.5f : 3.1f;
         fbSo.FindProperty("angryMoveSpeed").floatValue = isL3 ? 5.1f : 4.5f;
         fbSo.FindProperty("spriteRenderer").objectReferenceValue = bossSr;
@@ -1517,14 +1558,14 @@ public static class Project3SceneBuilder
             ? new[]
             {
                 ("Screenshots/shot_L2_wind_gales.png", new Vector3(38.0f, 2.8f, -10f)),
-                ("Screenshots/shot_L2_zombie_rift_chamber.png", new Vector3(99.0f, -21.5f, -10f)),
-                ("Screenshots/shot_L2_storm_boss.png", new Vector3(bossArenaCenterX + 4.0f, arenaY + 2.0f, -10f))
+                ("Screenshots/shot_L2_zombie_rift_chamber.png", new Vector3(99.0f, -20.2f, -10f)),
+                ("Screenshots/shot_L2_storm_boss.png", new Vector3(bossArenaCenterX + 5.5f, arenaY + 2.0f, -10f))
             }
             : new[]
             {
                 ("Screenshots/shot_L3_flight_chasm.png", new Vector3(158.0f, 7.6f, -10f)),
-                ("Screenshots/shot_L3_zombie_rift_chamber.png", new Vector3(116.5f, -21.5f, -10f)),
-                ("Screenshots/shot_L3_omega_boss.png", new Vector3(bossArenaCenterX + 4.5f, arenaY + 2.2f, -10f))
+                ("Screenshots/shot_L3_zombie_rift_chamber.png", new Vector3(116.5f, -20.2f, -10f)),
+                ("Screenshots/shot_L3_omega_boss.png", new Vector3(bossArenaCenterX + 5.5f, arenaY + 2.2f, -10f))
             };
 
         cam.transform.position = shots[0].pos;

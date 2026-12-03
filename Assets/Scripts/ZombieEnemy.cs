@@ -67,19 +67,26 @@ public class ZombieEnemy : MonoBehaviour
             if (p != null) playerTransform = p.transform;
         }
 
-        // Chase Kip aggressively when inside the same vertical chamber!
+        // Chase Kip aggressively across the ENTIRE chamber (including all the way to the far right & across floors)!
         if (playerTransform != null)
         {
             float dx = playerTransform.position.x - transform.position.x;
             float dy = Mathf.Abs(playerTransform.position.y - transform.position.y);
-            if (Mathf.Abs(dx) <= chaseRange && dy <= 4.0f)
+            if (Mathf.Abs(dx) <= chaseRange && dy <= 14.0f)
             {
-                moveDir = dx >= 0f ? 1 : -1;
+                if (Mathf.Abs(dx) > 0.25f)
+                {
+                    moveDir = dx >= 0f ? 1 : -1;
+                }
                 groanTimer -= Time.deltaTime;
                 if (groanTimer <= 0f)
                 {
-                    groanTimer = UnityEngine.Random.Range(2.8f, 5.2f);
-                    if (AudioManager.Instance != null) AudioManager.Instance.PlayZombieGroanSound();
+                    groanTimer = UnityEngine.Random.Range(2.4f, 4.6f);
+                    if (AudioManager.Instance != null)
+                    {
+                        if (UnityEngine.Random.value < 0.45f) AudioManager.Instance.PlayZombieHordeSound();
+                        else AudioManager.Instance.PlayZombieGroanSound();
+                    }
                 }
             }
         }

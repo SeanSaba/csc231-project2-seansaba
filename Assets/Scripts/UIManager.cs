@@ -920,6 +920,61 @@ public class UIManager : MonoBehaviour
         isBossIntroActive = false;
     }
 
+    public void ShowZombieRiftIntroBanner(string title = "ZOMBIES ARE COMING", string subtitle = "SURVIVE 30s & CLEAR ALL FLOORS!")
+    {
+        if (bossIntroBanner == null) return;
+        StopCoroutine(nameof(ZombieRiftBannerRoutine));
+        StartCoroutine(ZombieRiftBannerRoutine(title, subtitle));
+    }
+
+    private IEnumerator ZombieRiftBannerRoutine(string title, string subtitle)
+    {
+        if (bossIntroTitleText != null)
+        {
+            bossIntroTitleText.text = title;
+            bossIntroTitleText.color = new Color(0.55f, 1f, 0.35f); // Eerie toxic undead green!
+        }
+        if (bossIntroSubText != null)
+        {
+            bossIntroSubText.text = subtitle;
+            bossIntroSubText.color = new Color(0.95f, 0.42f, 1f); // Rift violet-magenta!
+        }
+
+        bossIntroBanner.SetActive(true);
+        RectTransform rt = bossIntroBanner.GetComponent<RectTransform>();
+        float inTime = 0.24f;
+        float elapsed = 0f;
+        while (elapsed < inTime)
+        {
+            float t = elapsed / inTime;
+            float easeOut = 1f - (1f - t) * (1f - t);
+            if (bossIntroGroup != null) bossIntroGroup.alpha = easeOut;
+            float s = Mathf.Lerp(1.32f, 1.0f, easeOut);
+            if (rt != null) rt.localScale = new Vector3(s, s, 1f);
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        if (bossIntroGroup != null) bossIntroGroup.alpha = 1f;
+        if (rt != null) rt.localScale = Vector3.one;
+
+        yield return new WaitForSecondsRealtime(1.85f);
+
+        float outTime = 0.35f;
+        elapsed = 0f;
+        while (elapsed < outTime)
+        {
+            float t = elapsed / outTime;
+            if (bossIntroGroup != null) bossIntroGroup.alpha = 1f - t;
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        // Restore Boss Banner default colors for Boss Intro later!
+        if (bossIntroTitleText != null) bossIntroTitleText.color = new Color(1f, 0.85f, 0.32f);
+        if (bossIntroSubText != null) bossIntroSubText.color = new Color(1f, 0.22f, 0.16f);
+        bossIntroBanner.SetActive(false);
+    }
+
     public void UpdateOrangeGemUI(int collected, int total)
     {
         orangeGemsCollected = collected;

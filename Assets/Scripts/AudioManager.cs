@@ -44,6 +44,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip windWhooshClip;
     [SerializeField] private AudioClip flightHumClip;
     [SerializeField] private AudioClip mapUnlockClip;
+    [SerializeField] private AudioClip zombiesComingClip;
+    [SerializeField] private AudioClip zombieHordeClip;
 
     private bool isMuted = false;
     private float musicVolume = 0.85f;
@@ -238,7 +240,18 @@ public class AudioManager : MonoBehaviour
 
     // Project 3 SFX
     public void PlayGunShootSound() => PlaySFX(gunShootClip != null ? gunShootClip : dashClip, 0.82f, Random.Range(0.94f, 1.08f));
-    public void PlayZombieGroanSound() => PlaySFX(zombieGroanClip != null ? zombieGroanClip : bossTauntClip, 0.72f, Random.Range(0.86f, 1.12f));
+    public void PlayZombieGroanSound() => PlaySFX(zombieGroanClip != null ? zombieGroanClip : bossTauntClip, 0.85f, Random.Range(0.84f, 1.14f));
+    public void PlayZombieHordeSound() => PlaySFX(zombieHordeClip != null ? zombieHordeClip : zombieGroanClip, 0.92f, Random.Range(0.86f, 1.10f));
+
+    public void PlayZombiesComingVoice()
+    {
+        if (zombiesComingClip == null || isMuted) return;
+        if (musicDuckRoutine != null) StopCoroutine(musicDuckRoutine);
+        musicDuckRoutine = StartCoroutine(DuckMusicTemporarily(0.14f, 2.35f));
+        voiceSource.pitch = 1.0f;
+        voiceSource.volume = 1.0f;
+        voiceSource.PlayOneShot(zombiesComingClip, 1.0f * sfxVolume);
+    }
     public void PlayZombieDieSound() => PlaySFX(zombieDieClip != null ? zombieDieClip : impactClip, 0.86f, Random.Range(0.92f, 1.08f));
     public void PlayRiftWarpSound() => PlaySFX(riftWarpClip != null ? riftWarpClip : checkpointClip, 0.90f, 1.0f);
     public void PlayWindWhooshSound() => PlaySFX(windWhooshClip, 0.42f, Random.Range(0.92f, 1.08f));

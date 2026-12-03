@@ -29,13 +29,14 @@ public class RiftPortal : MonoBehaviour
 
     [Header("Dynamic Zombie Wave & 30s Pressure Timer (Return Portal)")]
     [SerializeField] private Sprite[] zombieFrames;
-    [SerializeField] private int waveZombieCount = 4;
+    [SerializeField] private int waveZombieCount = 5;
     [SerializeField] private int waveZombieHp = 3;
     [SerializeField] private float waveZombieSpeed = 3.0f;
     [SerializeField] private float challengeTimeLimit = 30.0f;
     [SerializeField] private float chamberMinX = -15f;
     [SerializeField] private float chamberMaxX = 15f;
     [SerializeField] private float chamberFloorY = -26f;
+    [SerializeField] private Vector3[] highFloorSpawns; // (x, topY, halfWidth) for higher-floor zombies!
 
     private readonly List<ZombieEnemy> spawnedZombies = new List<ZombieEnemy>();
     private bool isChallengeActive;
@@ -135,11 +136,15 @@ public class RiftPortal : MonoBehaviour
             portalRenderer.color = new Color(0.45f, 0.25f, 0.50f, 0.55f);
         }
 
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlayZombiesComingVoice();
+        }
+
         if (UIManager.Instance != null)
         {
+            UIManager.Instance.ShowZombieRiftIntroBanner("ZOMBIES ARE COMING", $"SURVIVE {challengeTimeLimit:0}s — CLEAR ALL {waveZombieCount} ZOMBIES!");
             UIManager.Instance.UpdateRiftTimerUI(true, timeRemaining, waveZombieCount);
-            UIManager.Instance.ShowToastNotification(
-                $"ZOMBIE RIFT! {challengeTimeLimit:0}s TO SLAY {waveZombieCount} ZOMBIES [F / CLICK — 3 HITS EACH]!", 3.8f);
         }
 
         spawnWaveRoutine = StartCoroutine(SpawnZombiesFromBackRoutine());
@@ -147,26 +152,45 @@ public class RiftPortal : MonoBehaviour
 
     private IEnumerator SpawnZombiesFromBackRoutine()
     {
-        // Spawn zombies dynamically from the BACK (right end) of the chamber so they rush Kip immediately!
-        float spawnBackX = chamberMaxX - 2.2f;
-        yield return new WaitForSeconds(0.18f);
+        // Spawn zombies dynamically from the BACK on ground floor AND on higher floors so the whole arena comes alive!
+        float spawnBackX = chamberMaxX - 1.4f;
+        yield return new WaitForSeconds(0.20f);
 
+        int highFloorIdx = 0;
         for (int i = 0; i < waveZombieCount; i++)
         {
             if (!isChallengeActive) yield break;
 
-            SpawnBackZombie(i, spawnBackX);
-            yield return new WaitForSeconds(0.75f);
+            // Alternate between aggressive Ground-Floor back-spawners (following Kip all the way to the far right!)
+            // and Higher-Floor ambush zombies on the elevated catwalk tiers!
+            bool spawnOnHighFloor = (highFloorSpawns != null && highFloorSpawns.Length > 0) && (i % 2 == 1);
+            if (spawnOnHighFloor)
+            {
+                Vector3 hf = highFloorSpawns[highFloorIdx % highFloorSpawns.Length];
+                highFloorIdx++;
+                float minX = hf.x - Mathf.Max(1.6f, hf.z - 0.55f);
+                float maxX = hf.x + Mathf.Max(1.6f, hf.z - 0.55f);
+                // Spawn on the far-right back edge of that higher floor!
+                SpawnChamberZombie(i, maxX - 0.3f, hf.y, minX, maxX);
+            }
+            else
+            {
+                // Full chamber width bounds [chamberMinX+0.55 .. chamberMaxX-0.55] so zombies follow Kip ALL THE WAY to the far right!
+                SpawnChamberZombie(i, spawnBackX, chamberFloorY, chamberMinX + 0.55f, chamberMaxX - 0.55f);
+            }
+
+            yield return new WaitForSeconds(0.68f);
         }
 
         spawnWaveRoutine = null;
     }
 
-    private void SpawnBackZombie(int index, float spawnX)
+    private void SpawnChamberZombie(int index, float spawnX, float floorTopY, float patrolMin, float patrolMax)
     {
         GameObject zObj = new GameObject($"RiftZombie_Wave_{index + 1}");
         zObj.transform.SetParent(transform.parent);
-        zObj.transform.position = new Vector3(spawnX, chamberFloorY + 0.94f, 0f);
+        // Boots planted solidly flush on floorTopY!
+        zObj.transform.position = new Vector3(spawnX, floorTopY + 0.90f, 0f);
         zObj.transform.localScale = new Vector3(0.86f, 0.86f, 1f);
 
         SpriteRenderer zSr = zObj.AddComponent<SpriteRenderer>();
@@ -184,11 +208,15 @@ public class RiftPortal : MonoBehaviour
 
         ZombieEnemy ze = zObj.AddComponent<ZombieEnemy>();
         float spd = waveZombieSpeed + (index % 3) * 0.28f;
-        ze.Configure(chamberMinX + 1.8f, chamberMaxX - 1.8f, Mathf.Max(3, waveZombieHp), spd, null, this);
+        ze.Configure(patrolMin, patrolMax, Mathf.Max(3, waveZombieHp), spd, null, this);
         spawnedZombies.Add(ze);
 
         if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(zObj.transform.position);
-        if (AudioManager.Instance != null) AudioManager.Instance.PlayZombieGroanSound();
+        if (AudioManager.Instance != null)
+        {
+            if (index % 2 == 0) AudioManager.Instance.PlayZombieHordeSound();
+            else AudioManager.Instance.PlayZombieGroanSound();
+        }
     }
 
     public void RegisterChamberZombie(ZombieEnemy z)
