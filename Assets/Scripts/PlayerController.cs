@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody2D))]
@@ -82,6 +83,10 @@ public class PlayerController : MonoBehaviour
     private float bounceLockTimer;
     private int facingDirection = 1;
     private Vector2 dashDirection = Vector2.right;
+    private Vector2 activeWindForce = Vector2.zero;
+    private float activeWindMaxPush = 6.5f;
+    private float windClearTimer = 0f;
+    private float afterimageTimer = 0f;
     private bool isHurt;
     private bool isPlayingFinalDeath;
     private bool useDemoInput;
@@ -257,11 +262,12 @@ public class PlayerController : MonoBehaviour
                 TriggerDash();
             }
 
-            bool shootKey = Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.kKey.wasPressedThisFrame
-                || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
-            if (shootKey && hasBlasterEquipped)
+            bool pointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            bool mouseShoot = !pointerOverUI && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+            bool keyShoot = Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.kKey.wasPressedThisFrame;
+            if ((keyShoot || mouseShoot) && hasBlasterEquipped)
             {
-                FireBlaster();
+                FireBlaster(mouseShoot);
             }
         }
         else
@@ -275,14 +281,65 @@ public class PlayerController : MonoBehaviour
             {
                 TriggerDash();
             }
-            if ((Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.K) || Input.GetMouseButtonDown(0)) && hasBlasterEquipped)
+            bool pointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            bool mouseShoot = !pointerOverUI && Input.GetMouseButtonDown(0);
+            if ((Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.K) || mouseShoot) && hasBlasterEquipped)
             {
-                FireBlaster();
+                FireBlaster(mouseShoot);
             }
         }
 
         if (horizontalInput > 0.05f) facingDirection = 1;
         else if (horizontalInput < -0.05f) facingDirection = -1;
+    }
+
+    public void SetActiveWind(Vector2 windForce, float maxPush)
+    {
+        activeWindForce = windForce;
+        activeWindMaxPush = maxPush;
+        windClearTimer = 0.10f;
+    }
+
+    public void ClearActiveWind()
+    {
+        activeWindForce = Vector2.zero;
+        windClearTimer = 0f;
+    }
+
+    public void CancelDash()
+    {
+        isDashing = false;
+        dashTimer = 0f;
+    }
+
+    private void SpawnDashAfterimage()
+    {
+        if (spriteRenderer == null || spriteRenderer.sprite == null) return;
+        GameObject ghost = new GameObject("DashAfterimage");
+        ghost.transform.position = spriteRenderer.transform.position;
+        ghost.transform.localScale = spriteRenderer.transform.lossyScale;
+        SpriteRenderer gsr = ghost.AddComponent<SpriteRenderer>();
+        gsr.sprite = spriteRenderer.sprite;
+        gsr.flipX = spriteRenderer.flipX;
+        gsr.sortingOrder = spriteRenderer.sortingOrder - 1;
+        gsr.color = (canDoubleDash && airDashesUsed >= 2)
+            ? new Color(1f, 0.85f, 0.25f, 0.65f)
+            : new Color(0.18f, 0.95f, 1f, 0.62f);
+        StartCoroutine(FadeAfterimageRoutine(gsr, 0.18f));
+    }
+
+    private IEnumerator FadeAfterimageRoutine(SpriteRenderer gsr, float dur)
+    {
+        float e = 0f;
+        Color startCol = gsr.color;
+        while (e < dur && gsr != null)
+        {
+            float t = e / dur;
+            gsr.color = new Color(startCol.r, startCol.g, startCol.b, Mathf.Lerp(startCol.a, 0f, t));
+            e += Time.deltaTime;
+            yield return null;
+        }
+        if (gsr != null) Destroy(gsr.gameObject);
     }
 
     private void UpdateTimers()
@@ -319,6 +376,11 @@ public class PlayerController : MonoBehaviour
         }
 
         if (fireTimer > 0f) fireTimer -= Time.deltaTime;
+        if (windClearTimer > 0f)
+        {
+            windClearTimer -= Time.deltaTime;
+            if (windClearTimer <= 0f) activeWindForce = Vector2.zero;
+        }
         if (blasterRecoil > 0f) blasterRecoil = Mathf.MoveTowards(blasterRecoil, 0f, Time.deltaTime * 6.5f);
         if (muzzleFlashTimer > 0f)
         {
@@ -522,11 +584,34 @@ public class PlayerController : MonoBehaviour
         muzzleFlashRenderer.sprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
     }
 
-    private void FireBlaster()
+    public void FireBlaster(bool aimAtMouse = false, Vector2? explicitDir = null)
     {
         if (!hasBlasterEquipped || fireTimer > 0f) return;
         fireTimer = fireCooldown;
         blasterRecoil = 1.0f;
+
+        // Compute smart aim direction: Mouse cursor on Left-Click, or directional W/Up angle with F/K!
+        Vector2 aimDir = new Vector2(facingDirection, 0f);
+        if (explicitDir.HasValue && explicitDir.Value.sqrMagnitude > 0.01f)
+        {
+            aimDir = explicitDir.Value.normalized;
+            if (Mathf.Abs(aimDir.x) > 0.05f) facingDirection = aimDir.x >= 0f ? 1 : -1;
+        }
+        else if (aimAtMouse && Camera.main != null && Mouse.current != null)
+        {
+            Vector2 mScreen = Mouse.current.position.ReadValue();
+            Vector3 mWorld = Camera.main.ScreenToWorldPoint(new Vector3(mScreen.x, mScreen.y, -Camera.main.transform.position.z));
+            Vector2 delta = (Vector2)(mWorld - transform.position);
+            if (delta.sqrMagnitude > 0.04f)
+            {
+                aimDir = delta.normalized;
+                if (Mathf.Abs(aimDir.x) > 0.05f) facingDirection = aimDir.x >= 0f ? 1 : -1;
+            }
+        }
+        else if (Keyboard.current != null && (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed))
+        {
+            aimDir = new Vector2(facingDirection * 0.78f, 0.62f).normalized;
+        }
 
         EnsureMuzzleFlashVisual();
         if (muzzleFlashRenderer != null)
@@ -539,12 +624,15 @@ public class PlayerController : MonoBehaviour
 
         // Fire plasma bolt cleanly from the exact barrel tip of Kip's held pistol!
         Vector3 muzzle = (blasterRenderer != null)
-            ? blasterRenderer.transform.position + new Vector3(facingDirection * 0.42f, 0.05f, 0f)
-            : transform.position + new Vector3(facingDirection * 0.62f, -0.22f, 0f);
+            ? blasterRenderer.transform.position + new Vector3(aimDir.x * 0.42f, aimDir.y * 0.35f + 0.05f, 0f)
+            : transform.position + new Vector3(aimDir.x * 0.62f, aimDir.y * 0.45f - 0.16f, 0f);
 
         GameObject boltGo = new GameObject("AetherBlasterBolt");
         boltGo.transform.position = muzzle;
         boltGo.transform.localScale = new Vector3(0.78f, 0.78f, 1f);
+        float angle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
+        if (aimDir.x < 0f) angle += 180f;
+        boltGo.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
         SpriteRenderer bsr = boltGo.AddComponent<SpriteRenderer>();
         bsr.sortingOrder = 13;
@@ -554,7 +642,7 @@ public class PlayerController : MonoBehaviour
         col.radius = 0.34f;
 
         PlayerBlasterBolt bolt = boltGo.AddComponent<PlayerBlasterBolt>();
-        bolt.Launch(new Vector2(facingDirection, 0f), 22f, blasterBoltSprite, 1);
+        bolt.Launch(aimDir, 23f, blasterBoltSprite, 1);
 
         if (AudioManager.Instance != null) AudioManager.Instance.PlayGunShootSound();
         if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.EmitDashTrail(muzzle);
@@ -568,6 +656,12 @@ public class PlayerController : MonoBehaviour
 
         dashTimer -= Time.deltaTime;
         dashTrailTimer -= Time.deltaTime;
+        afterimageTimer -= Time.deltaTime;
+        if (afterimageTimer <= 0f)
+        {
+            afterimageTimer = 0.045f;
+            SpawnDashAfterimage();
+        }
         if (dashTrailTimer <= 0f)
         {
             dashTrailTimer = 0.025f;
@@ -594,8 +688,10 @@ public class PlayerController : MonoBehaviour
         // Preserve knock-away launch momentum briefly after bouncing off the Final Boss's head
         if (bounceLockTimer > 0f) return;
 
-        float targetSpeed = horizontalInput * moveSpeed;
-        float accelRate = (Mathf.Abs(targetSpeed) > 0.01f) ? acceleration : deceleration;
+        // Genuine physical Wind Gale resistance/push (headwinds truly push Kip back & slow forward runs!)
+        float windOffsetX = Mathf.Clamp(activeWindForce.x * 0.24f, -activeWindMaxPush, activeWindMaxPush);
+        float targetSpeed = horizontalInput * moveSpeed + windOffsetX;
+        float accelRate = (Mathf.Abs(horizontalInput) > 0.01f) ? acceleration : (Mathf.Abs(windOffsetX) > 0.2f ? 28f : deceleration);
         float newSpeed = Mathf.MoveTowards(rb.linearVelocity.x, targetSpeed, accelRate * Time.fixedDeltaTime);
         rb.linearVelocity = new Vector2(newSpeed, rb.linearVelocity.y);
 
@@ -610,12 +706,21 @@ public class PlayerController : MonoBehaviour
 
     private void ApplyCustomGravity()
     {
-        // Level 3 Propeller Flight: Hold Jump mid-air (once apex/falling or past initial burst) to soar!
-        if (canFly && !isGrounded && airTime >= 0.24f && IsJumpHeld() && flightFuel > 0.02f)
+        // Genuine physical Thermal Wind Updraft lift (overrides gravity so updrafts actually launch Kip upward!)
+        if (activeWindForce.y > 0.5f)
+        {
+            float targetUpY = Mathf.Clamp(activeWindForce.y * 0.52f, 5.5f, 10.5f);
+            float liftedY = Mathf.MoveTowards(rb.linearVelocity.y, targetUpY, 62f * Time.fixedDeltaTime);
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, liftedY);
+            return;
+        }
+
+        // Level 3 Propeller Flight: Only activates near apex or while descending (vy <= 2.2) so normal & double jumps NEVER brake!
+        if (canFly && !isGrounded && airTime >= 0.20f && rb.linearVelocity.y <= 2.2f && IsJumpHeld() && flightFuel > 0.02f)
         {
             isFlying = true;
             flightFuel = Mathf.Max(0f, flightFuel - Time.fixedDeltaTime);
-            float liftY = Mathf.MoveTowards(rb.linearVelocity.y, flightLiftSpeed, 38f * Time.fixedDeltaTime);
+            float liftY = Mathf.MoveTowards(rb.linearVelocity.y, flightLiftSpeed, 42f * Time.fixedDeltaTime);
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, liftY);
 
             if (ParticleFXManager.Instance != null && Random.value < 0.45f)
@@ -902,16 +1007,27 @@ public class PlayerController : MonoBehaviour
 
     public void ResetState(Vector3 position)
     {
+        StopAllCoroutines();
         transform.position = position;
         rb.linearVelocity = Vector2.zero;
         isDashing = false;
         isHurt = false;
+        isFlying = false;
+        isPlayingFinalDeath = false;
+        flightFuel = maxFlightFuel;
+        airDashesUsed = 0;
+        hasDoubleJumped = false;
+        bounceLockTimer = 0f;
+        jumpLockoutTimer = 0f;
         dashCooldownCounter = 0f;
         coyoteCounter = 0f;
         jumpBufferCounter = 0f;
+        activeWindForce = Vector2.zero;
+        windClearTimer = 0f;
         wasGrounded = true;
         spawnSilenceTimer = 0.45f;
         airTime = 0f;
+        if (animator != null) animator.enabled = true;
         if (visualTransform != null && visualTransform != transform)
         {
             visualTransform.localScale = baseVisualScale;

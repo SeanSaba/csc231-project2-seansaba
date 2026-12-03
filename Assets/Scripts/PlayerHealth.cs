@@ -111,6 +111,7 @@ public class PlayerHealth : MonoBehaviour
     public void Respawn(Vector3 checkpointPos)
     {
         StopAllCoroutines();
+        RiftPortal.AbortAllActiveChallenges();
         currentHealth = maxHealth;
         isInvincible = false;
         if (spriteRenderer != null)

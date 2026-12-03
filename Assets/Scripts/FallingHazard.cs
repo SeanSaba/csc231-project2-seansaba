@@ -35,8 +35,13 @@ public class FallingHazard : MonoBehaviour
 
     private void Update()
     {
-        if (hasTriggered) return;
         if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
+        if (isFalling && transform.position.y < originPos.y - 22f)
+        {
+            StartCoroutine(ShatterAndRespawnRoutine());
+            return;
+        }
+        if (hasTriggered) return;
 
         if (playerTransform == null)
         {

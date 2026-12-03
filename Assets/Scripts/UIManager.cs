@@ -106,6 +106,8 @@ public class UIManager : MonoBehaviour
     private GameObject riftTimerBanner;
     private Text riftTimerText;
     private Text levelTagText;
+    private Coroutine zombieRiftBannerCoroutine;
+    private bool hasSetLevelTag;
 
     private PlayerController cachedPlayer;
 
@@ -176,12 +178,17 @@ public class UIManager : MonoBehaviour
             }
             if (cachedPlayer != null && dashBarFill != null)
             {
-                float prog = cachedPlayer.DashCooldownProgress;
+                bool hasDashReady = cachedPlayer.CanDoubleDash
+                    ? (cachedPlayer.RemainingAirDashes > 0)
+                    : (cachedPlayer.DashCooldownProgress >= 0.99f);
+                float prog = cachedPlayer.CanDoubleDash
+                    ? (cachedPlayer.RemainingAirDashes >= 2 ? 1f : (cachedPlayer.RemainingAirDashes == 1 ? 0.55f + cachedPlayer.DashCooldownProgress * 0.45f : cachedPlayer.DashCooldownProgress))
+                    : cachedPlayer.DashCooldownProgress;
                 dashBarFill.fillAmount = prog;
-                dashBarFill.color = (prog >= 0.99f) ? new Color(0.12f, 0.96f, 1f) : new Color(0.18f, 0.54f, 0.80f);
+                dashBarFill.color = hasDashReady ? new Color(0.12f, 0.96f, 1f) : new Color(0.18f, 0.54f, 0.80f);
                 if (dashIconImg != null)
                 {
-                    dashIconImg.color = (prog >= 0.99f) ? Color.white : new Color(0.55f, 0.58f, 0.65f, 0.85f);
+                    dashIconImg.color = hasDashReady ? Color.white : new Color(0.55f, 0.58f, 0.65f, 0.85f);
                 }
                 if (dashLabelText != null)
                 {
@@ -198,9 +205,10 @@ public class UIManager : MonoBehaviour
                     }
                 }
             }
-            if (levelTagText != null && GameManager.Instance != null)
+            if (!hasSetLevelTag && levelTagText != null && GameManager.Instance != null)
             {
                 levelTagText.text = GameManager.Instance.LevelDisplayName;
+                hasSetLevelTag = true;
             }
         }
     }
@@ -326,14 +334,14 @@ public class UIManager : MonoBehaviour
             RectTransform lRt = lIconGo.GetComponent<RectTransform>();
             lRt.anchorMin = lRt.anchorMax = new Vector2(1f, 1f);
             lRt.pivot = new Vector2(1f, 1f);
-            lRt.anchoredPosition = new Vector2(-102f, -19f);
-            lRt.sizeDelta = new Vector2(30f, 30f);
+            lRt.anchoredPosition = new Vector2(-114f, -19f);
+            lRt.sizeDelta = new Vector2(28f, 28f);
             Image lImg = lIconGo.AddComponent<Image>();
             lImg.sprite = livesSpr;
             lImg.preserveAspect = true;
         }
-        livesText = CreateOutlinedText("LivesText", tlPanel.transform, "LIVES: x3", 15, FontStyle.Bold, goldAccent, TextAnchor.MiddleRight,
-            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-22f, -22f), new Vector2(90f, 28f), new Vector2(1f, 1f));
+        livesText = CreateOutlinedText("LivesText", tlPanel.transform, "LIVES: x3", 14, FontStyle.Bold, goldAccent, TextAnchor.MiddleRight,
+            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -21f), new Vector2(90f, 28f), new Vector2(1f, 1f));
 
         // Blue Crystals row
         Sprite crystalSpr = TextureToSprite(crystalIconTex);
@@ -429,24 +437,27 @@ public class UIManager : MonoBehaviour
 
         // Zombie Rift Aether Blaster Active Badge (appears under TopRightHUD when Blaster is equipped!)
         blasterBadge = CreateOrnatePanel("BlasterActiveBadge", hudRoot.transform, ribbonFrameSpr, new Color(0.75f, 1f, 1f, 1f), 3.2f,
-            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -126f), new Vector2(220f, 44f), new Vector2(1f, 1f));
-        CreateOutlinedText("BlasterTxt", blasterBadge.transform, "BLASTER: [F / CLICK]", 12, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
-            Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-38f, -4f), new Vector2(0.5f, 0.5f));
+            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -126f), new Vector2(252f, 44f), new Vector2(1f, 1f));
+        CreateOutlinedText("BlasterTxt", blasterBadge.transform, "BLASTER: [CLICK / F]", 12, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
+            Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-42f, -4f), new Vector2(0.5f, 0.5f));
         blasterBadge.SetActive(false);
 
-        // Top-Right Ornate Steampunk Timer & Level Name Panel (X: [1046 .. 1266])
+        // Top-Right Ornate Steampunk Timer & Level Name Panel (Widened to 252px with BestFit so L2/L3 names NEVER wrap onto Timer!)
         GameObject trPanel = CreateOrnatePanel("TopRightHUD", hudRoot.transform, panelFrameSpr, Color.white, 3.6f,
-            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -14f), new Vector2(220f, 108f), new Vector2(1f, 1f));
+            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-14f, -14f), new Vector2(252f, 108f), new Vector2(1f, 1f));
         levelTagText = CreateOutlinedText("LevelTag", trPanel.transform, "LEVEL 1", 12, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
-            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -14f), new Vector2(-28f, 20f), new Vector2(0.5f, 1f));
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -16f), new Vector2(-34f, 22f), new Vector2(0.5f, 1f));
+        levelTagText.resizeTextForBestFit = true;
+        levelTagText.resizeTextMinSize = 9;
+        levelTagText.resizeTextMaxSize = 12;
         timerText = CreateOutlinedText("TimerText", trPanel.transform, "TIME: 00:00", 16, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
-            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -38f), new Vector2(-32f, 26f), new Vector2(0.5f, 1f));
-        CreateOutlinedText("PauseHint", trPanel.transform, "[ESC / P] Pause", 13, FontStyle.Normal, new Color(0.84f, 0.90f, 0.96f), TextAnchor.MiddleCenter,
-            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -68f), new Vector2(-32f, 22f), new Vector2(0.5f, 1f));
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -42f), new Vector2(-32f, 26f), new Vector2(0.5f, 1f));
+        CreateOutlinedText("PauseHint", trPanel.transform, "[ESC / P] Pause  |  [F11] Full", 11, FontStyle.Normal, new Color(0.84f, 0.90f, 0.96f), TextAnchor.MiddleCenter,
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -70f), new Vector2(-32f, 20f), new Vector2(0.5f, 1f));
 
-        // Top-Center Ornate Ribbon Tutorial Banner — centered cleanly in open corridor [358 .. 1046] at X=+62 (spans [422 .. 982], >60px clear margin on BOTH sides!)
+        // Top-Center Ornate Ribbon Tutorial Banner — centered cleanly in open corridor [358 .. 1014] at X=+46 (spans [406 .. 966], clear margin on BOTH sides!)
         tutorialBanner = CreateOrnatePanel("TutorialBanner", hudRoot.transform, ribbonFrameSpr, Color.white, 2.8f,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(62f, -14f), new Vector2(560f, 92f), new Vector2(0.5f, 1f));
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(46f, -14f), new Vector2(548f, 92f), new Vector2(0.5f, 1f));
         tutorialTitleText = CreateOutlinedText("TutorialTitle", tutorialBanner.transform, "[TIP]", 15, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -12f), new Vector2(-78f, 22f), new Vector2(0.5f, 1f));
         tutorialBodyText = CreateOutlinedText("TutorialBody", tutorialBanner.transform, "", 14, FontStyle.Normal, Color.white, TextAnchor.MiddleCenter,
@@ -456,13 +467,13 @@ public class UIManager : MonoBehaviour
         tutorialBodyText.resizeTextMaxSize = 14;
         tutorialBanner.SetActive(false);
 
-        // Boss Health Bar Panel — centered cleanly in open corridor [358 .. 1046] at X=+62 (spans [422 .. 982], ZERO overlap with TopLeftHUD!)
+        // Boss Health Bar Panel — centered cleanly in open corridor [358 .. 1014] at X=+42 (width 524 -> >45px margin on BOTH sides!)
         bossHealthPanel = CreateOrnatePanel("BossHealthPanel", hudRoot.transform, bossFrameSpr, Color.white, 2.8f,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(62f, -12f), new Vector2(560f, 96f), new Vector2(0.5f, 1f));
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(42f, -12f), new Vector2(524f, 94f), new Vector2(0.5f, 1f));
         bossNameText = CreateOutlinedText("BossNameText", bossHealthPanel.transform, "DREAD CONDUIT OVERSEER", 16, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -18f), new Vector2(-92f, 24f), new Vector2(0.5f, 1f));
         GameObject bossBarBg = CreateOrnatePanel("BossBarBg", bossHealthPanel.transform, barFrameSpr, new Color(1f, 0.72f, 0.65f, 1f), 3.2f,
-            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(448f, 28f), new Vector2(0.5f, 0f));
+            new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(416f, 28f), new Vector2(0.5f, 0f));
         GameObject bossBarFillGo = CreateUIObject("BossBarFill", bossBarBg.transform);
         RectTransform bbfRt = bossBarFillGo.GetComponent<RectTransform>();
         bbfRt.anchorMin = Vector2.zero;
@@ -477,19 +488,19 @@ public class UIManager : MonoBehaviour
         bossHealthFill.color = new Color(1f, 0.56f, 0.14f);
         bossHealthPanel.SetActive(false);
 
-        // Zombie Rift 30-Second High-Pressure Countdown Banner (top-center corridor, zero overlap!)
+        // Zombie Rift 30-Second High-Pressure Countdown Banner (centered cleanly at X=+42, width 524 — ZERO overlap on left or right!)
         riftTimerBanner = CreateOrnatePanel("RiftTimerBanner", hudRoot.transform, bossFrameSpr, new Color(0.92f, 0.72f, 1f, 1f), 2.8f,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(62f, -12f), new Vector2(560f, 88f), new Vector2(0.5f, 1f));
-        riftTimerText = CreateOutlinedText("RiftTimerText", riftTimerBanner.transform, "RIFT CHALLENGE: 30.0s  |  ZOMBIES: 4", 20, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(42f, -12f), new Vector2(524f, 86f), new Vector2(0.5f, 1f));
+        riftTimerText = CreateOutlinedText("RiftTimerText", riftTimerBanner.transform, "RIFT CHALLENGE: 30.0s  |  ZOMBIES: 4", 19, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
             Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-92f, -12f), new Vector2(0.5f, 0.5f), 2.2f);
         riftTimerText.resizeTextForBestFit = true;
-        riftTimerText.resizeTextMinSize = 14;
-        riftTimerText.resizeTextMaxSize = 22;
+        riftTimerText.resizeTextMinSize = 13;
+        riftTimerText.resizeTextMaxSize = 20;
         riftTimerBanner.SetActive(false);
 
-        // Toast Banner — centered cleanly in open corridor at X=+62 below Tutorial/BossHealth (spans [412 .. 992], ZERO overlap with TopLeftHUD!)
+        // Toast Banner — centered cleanly in open corridor at X=+42 below Tutorial/BossHealth!
         toastBanner = CreateOrnatePanel("ToastBanner", hudRoot.transform, ribbonFrameSpr, Color.white, 3.0f,
-            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(62f, -114f), new Vector2(580f, 52f), new Vector2(0.5f, 1f));
+            new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(42f, -112f), new Vector2(544f, 52f), new Vector2(0.5f, 1f));
         toastText = CreateOutlinedText("ToastText", toastBanner.transform, "", 15, FontStyle.Bold, cyanAccent, TextAnchor.MiddleCenter,
             new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, new Vector2(-84f, -10f), new Vector2(0.5f, 0.5f));
         toastText.resizeTextForBestFit = true;
@@ -497,14 +508,20 @@ public class UIManager : MonoBehaviour
         toastText.resizeTextMaxSize = 15;
         toastBanner.SetActive(false);
 
-        // Big Cinematic "FINAL BOSS" + "FIGHT!!" Center Banner in Spiked Obsidian-Magma Dread Frame!
+        // Big Cinematic Center Banner ("FINAL BOSS / FIGHT!!" & "ZOMBIES ARE COMING / SURVIVE 30s!") — BestFit guarantees ZERO line overlap!
         bossIntroBanner = CreateOrnatePanel("BossIntroBanner", hudRoot.transform, bossFrameSpr, Color.white, 1.9f,
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 24f), new Vector2(760f, 232f), new Vector2(0.5f, 0.5f));
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 24f), new Vector2(780f, 220f), new Vector2(0.5f, 0.5f));
         bossIntroGroup = bossIntroBanner.AddComponent<CanvasGroup>();
-        bossIntroTitleText = CreateOutlinedText("BossIntroTitle", bossIntroBanner.transform, "FINAL BOSS", 58, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
-            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -38f), new Vector2(-130f, 76f), new Vector2(0.5f, 1f), 3f);
-        bossIntroSubText = CreateOutlinedText("BossIntroSub", bossIntroBanner.transform, "FIGHT!!", 50, FontStyle.Bold, crimsonAccent, TextAnchor.MiddleCenter,
-            new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 38f), new Vector2(-130f, 64f), new Vector2(0.5f, 0f), 3f);
+        bossIntroTitleText = CreateOutlinedText("BossIntroTitle", bossIntroBanner.transform, "FINAL BOSS", 48, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
+            new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -34f), new Vector2(-120f, 64f), new Vector2(0.5f, 1f), 3f);
+        bossIntroTitleText.resizeTextForBestFit = true;
+        bossIntroTitleText.resizeTextMinSize = 24;
+        bossIntroTitleText.resizeTextMaxSize = 52;
+        bossIntroSubText = CreateOutlinedText("BossIntroSub", bossIntroBanner.transform, "FIGHT!!", 36, FontStyle.Bold, crimsonAccent, TextAnchor.MiddleCenter,
+            new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 36f), new Vector2(-120f, 54f), new Vector2(0.5f, 0f), 2.5f);
+        bossIntroSubText.resizeTextForBestFit = true;
+        bossIntroSubText.resizeTextMinSize = 16;
+        bossIntroSubText.resizeTextMaxSize = 44;
         bossIntroBanner.SetActive(false);
 
         // Dramatic Top-Center Final Death Banner (centered cleanly in open corridor between TopLeft & TopRight HUD, keeping center clear for Kip!)
@@ -759,6 +776,7 @@ public class UIManager : MonoBehaviour
     {
         if (riftTimerBanner == null) return;
         riftTimerBanner.SetActive(visible);
+        if (visible && tutorialBanner != null) tutorialBanner.SetActive(false);
         if (!visible || riftTimerText == null) return;
 
         bool urgent = secondsRemaining <= 10.0f;
@@ -836,6 +854,7 @@ public class UIManager : MonoBehaviour
         tutorialTitle = title;
         tutorialBody = body;
         if (bossHealthPanel != null && bossHealthPanel.activeSelf) return;
+        if (riftTimerBanner != null && riftTimerBanner.activeSelf) return;
         if (isBossIntroActive) return;
         if (finalDeathBanner != null && finalDeathBanner.activeSelf) return;
         if (tutorialBanner != null)
@@ -923,8 +942,8 @@ public class UIManager : MonoBehaviour
     public void ShowZombieRiftIntroBanner(string title = "ZOMBIES ARE COMING", string subtitle = "SURVIVE 30s & CLEAR ALL FLOORS!")
     {
         if (bossIntroBanner == null) return;
-        StopCoroutine(nameof(ZombieRiftBannerRoutine));
-        StartCoroutine(ZombieRiftBannerRoutine(title, subtitle));
+        if (zombieRiftBannerCoroutine != null) StopCoroutine(zombieRiftBannerCoroutine);
+        zombieRiftBannerCoroutine = StartCoroutine(ZombieRiftBannerRoutine(title, subtitle));
     }
 
     private IEnumerator ZombieRiftBannerRoutine(string title, string subtitle)
@@ -932,11 +951,13 @@ public class UIManager : MonoBehaviour
         if (bossIntroTitleText != null)
         {
             bossIntroTitleText.text = title;
+            bossIntroTitleText.resizeTextMaxSize = 46;
             bossIntroTitleText.color = new Color(0.55f, 1f, 0.35f); // Eerie toxic undead green!
         }
         if (bossIntroSubText != null)
         {
             bossIntroSubText.text = subtitle;
+            bossIntroSubText.resizeTextMaxSize = 24;
             bossIntroSubText.color = new Color(0.95f, 0.42f, 1f); // Rift violet-magenta!
         }
 

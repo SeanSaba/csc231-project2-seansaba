@@ -271,4 +271,25 @@ public class GameManager : MonoBehaviour
         Application.Quit();
 #endif
     }
+
+    private Coroutine hitstopRoutine;
+
+    public void TriggerHitstop(float duration = 0.045f)
+    {
+        if (isPaused || isGameOver || isLevelComplete) return;
+        if (UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible) return;
+        if (hitstopRoutine != null) StopCoroutine(hitstopRoutine);
+        hitstopRoutine = StartCoroutine(HitstopRoutine(duration));
+    }
+
+    private IEnumerator HitstopRoutine(float duration)
+    {
+        Time.timeScale = 0.05f;
+        yield return new WaitForSecondsRealtime(duration);
+        if (!isPaused && !isGameOver && !isLevelComplete && (UIManager.Instance == null || !UIManager.Instance.IsTitleScreenVisible))
+        {
+            Time.timeScale = 1f;
+        }
+        hitstopRoutine = null;
+    }
 }

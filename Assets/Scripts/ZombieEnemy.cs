@@ -23,6 +23,7 @@ public class ZombieEnemy : MonoBehaviour
     private int moveDir = -1;
     private float groanTimer;
     private Transform playerTransform;
+    private EnemyHealthBar hpBar;
     private Action onDefeatedCallback;
 
     public bool IsDefeated => isDefeated;
@@ -50,6 +51,7 @@ public class ZombieEnemy : MonoBehaviour
 
     private void Start()
     {
+        hpBar = EnemyHealthBar.AttachTo(transform, new Vector3(0f, 1.38f, 0f), 1.15f);
         if (linkedReturnPortal != null)
         {
             linkedReturnPortal.RegisterChamberZombie(this);
@@ -104,9 +106,11 @@ public class ZombieEnemy : MonoBehaviour
     {
         if (isDefeated) return;
         currentHealth -= amount;
+        if (hpBar != null) hpBar.SetHealth(currentHealth, maxHealth);
 
-        // Slight hit knockback clamped inside chamber bounds
-        float pushedX = Mathf.Clamp(transform.position.x + Mathf.Sign(knockDir.x) * 0.45f, patrolMinX, patrolMaxX);
+        // Slight hit knockback clamped inside chamber bounds (safe when knockDir == zero!)
+        float pushSign = (Mathf.Abs(knockDir.x) > 0.01f) ? Mathf.Sign(knockDir.x) : -moveDir;
+        float pushedX = Mathf.Clamp(transform.position.x + pushSign * 0.45f, patrolMinX, patrolMaxX);
         transform.position = new Vector3(pushedX, transform.position.y, transform.position.z);
 
         if (currentHealth <= 0)
@@ -129,7 +133,10 @@ public class ZombieEnemy : MonoBehaviour
         if (!isDefeated && spriteRenderer != null) spriteRenderer.color = Color.white;
     }
 
-    private void OnTriggerEnter2D(Collider2D collision)
+    private void OnTriggerEnter2D(Collider2D collision) => HandlePlayerContact(collision);
+    private void OnTriggerStay2D(Collider2D collision) => HandlePlayerContact(collision);
+
+    private void HandlePlayerContact(Collider2D collision)
     {
         if (isDefeated || !collision.CompareTag("Player")) return;
 
@@ -147,7 +154,7 @@ public class ZombieEnemy : MonoBehaviour
         if (playerBottom >= zombieTop - 0.30f && pc != null)
         {
             pc.Bounce(11f);
-            TakeBulletDamage(2, Vector2.zero);
+            TakeBulletDamage(2, new Vector2(transform.position.x - collision.transform.position.x, 0f));
         }
         else if (ph != null)
         {
@@ -159,6 +166,11 @@ public class ZombieEnemy : MonoBehaviour
     {
         if (isDefeated) return;
         isDefeated = true;
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.TriggerHitstop(0.04f);
+        }
 
         if (ParticleFXManager.Instance != null)
         {

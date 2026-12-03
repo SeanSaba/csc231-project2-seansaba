@@ -88,6 +88,66 @@ public class PlayerBlasterBolt : MonoBehaviour
             return true;
         }
 
+        VoidSpitterEnemy spitter = col.GetComponent<VoidSpitterEnemy>() ?? col.GetComponentInParent<VoidSpitterEnemy>();
+        if (spitter != null && !spitter.IsDefeated)
+        {
+            hasHit = true;
+            spitter.TakeBulletDamage(damage, velocity);
+            if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
+            Destroy(gameObject);
+            return true;
+        }
+
+        RiftJuggernautEnemy jugg = col.GetComponent<RiftJuggernautEnemy>() ?? col.GetComponentInParent<RiftJuggernautEnemy>();
+        if (jugg != null && !jugg.IsDefeated)
+        {
+            hasHit = true;
+            jugg.TakeBulletDamage(damage, velocity);
+            if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
+            Destroy(gameObject);
+            return true;
+        }
+
+        AbyssalWraithEnemy wraith = col.GetComponent<AbyssalWraithEnemy>() ?? col.GetComponentInParent<AbyssalWraithEnemy>();
+        if (wraith != null && !wraith.IsDefeated)
+        {
+            hasHit = true;
+            wraith.TakeBulletDamage(damage, velocity);
+            if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
+            Destroy(gameObject);
+            return true;
+        }
+
+        MagmaImpEnemy imp = col.GetComponent<MagmaImpEnemy>() ?? col.GetComponentInParent<MagmaImpEnemy>();
+        if (imp != null && !imp.IsDefeated)
+        {
+            hasHit = true;
+            imp.TakeBulletDamage(damage, velocity);
+            if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
+            Destroy(gameObject);
+            return true;
+        }
+
+        PatrolEnemy patrol = col.GetComponent<PatrolEnemy>() ?? col.GetComponentInParent<PatrolEnemy>();
+        if (patrol != null)
+        {
+            hasHit = true;
+            patrol.TakeBlasterHit();
+            if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
+            Destroy(gameObject);
+            return true;
+        }
+
+        FlyingEnemy flyer = col.GetComponent<FlyingEnemy>() ?? col.GetComponentInParent<FlyingEnemy>();
+        if (flyer != null)
+        {
+            hasHit = true;
+            flyer.TakeBlasterHit();
+            if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
+            Destroy(gameObject);
+            return true;
+        }
+
         FinalBoss boss = col.GetComponent<FinalBoss>() ?? col.GetComponentInParent<FinalBoss>();
         if (boss != null)
         {

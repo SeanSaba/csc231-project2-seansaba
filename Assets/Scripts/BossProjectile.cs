@@ -82,7 +82,9 @@ public class BossProjectile : MonoBehaviour
         if (collision.CompareTag("Player"))
         {
             var pc = collision.GetComponent<PlayerController>();
-            // Allow Kip to narrowly phase-dash cleanly if dashing through, otherwise take damage
+            // Allow Kip to cleanly phase-dodge right through boss projectiles during an Air Dash!
+            if (pc != null && pc.IsDashing) return;
+
             var health = collision.GetComponent<PlayerHealth>();
             if (health != null)
             {

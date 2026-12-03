@@ -37,7 +37,8 @@ public class WorldMapController : MonoBehaviour
     private Image kipMarkerImg;
     private float kipIdleAnimTimer;
     private int kipIdleFrameIdx;
-    private const float KipStandOffsetY = 56f; // Boots planted flush on top edge of the 134px-tall level card!
+    private Coroutine[] nodeShakeRoutines = new Coroutine[3];
+    private const float KipStandOffsetY = 64f; // Boots planted cleanly on top of the 134px-tall level card brass frame!
 
     private GameObject titleOverlay;
     private GameObject mapRoot;
@@ -458,7 +459,12 @@ public class WorldMapController : MonoBehaviour
             {
                 if (isDone)
                 {
-                    levelStatusTexts[i].text = "COMPLETED  [PLAY AGAIN]";
+                    float bestT = SaveManager.GetBestTime(levelNum);
+                    int bestG = SaveManager.GetBestGems(levelNum);
+                    string stats = (bestT > 0.1f)
+                        ? $"CLEAR  |  {(int)(bestT / 60):00}:{(int)(bestT % 60):00}  |  {bestG} GEMS"
+                        : "COMPLETED  [PLAY AGAIN]";
+                    levelStatusTexts[i].text = stats;
                     levelStatusTexts[i].color = new Color(0.32f, 1f, 0.62f);
                 }
                 else if (isUnlocked)
@@ -643,7 +649,9 @@ public class WorldMapController : MonoBehaviour
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlayUILockedSound();
             if (mapBannerText != null) mapBannerText.text = $"LEVEL {levelNumber} IS LOCKED! COMPLETE LEVEL {levelNumber - 1} FIRST!";
-            StartCoroutine(ShakeNodeRoutine(levelNodeRects[levelNumber - 1]));
+            int idx = levelNumber - 1;
+            if (nodeShakeRoutines[idx] != null) StopCoroutine(nodeShakeRoutines[idx]);
+            nodeShakeRoutines[idx] = StartCoroutine(ShakeNodeRoutine(idx));
             return;
         }
 
@@ -652,10 +660,11 @@ public class WorldMapController : MonoBehaviour
         SceneManager.LoadScene(LevelScenes[levelNumber - 1]);
     }
 
-    private IEnumerator ShakeNodeRoutine(RectTransform rt)
+    private IEnumerator ShakeNodeRoutine(int idx)
     {
+        RectTransform rt = levelNodeRects[idx];
         if (rt == null) yield break;
-        Vector2 orig = rt.anchoredPosition;
+        Vector2 orig = NodePositions[idx]; // Always anchor back to exact NodePositions[idx] — ZERO drift on spam clicks!
         float elapsed = 0f;
         while (elapsed < 0.25f)
         {
@@ -664,6 +673,7 @@ public class WorldMapController : MonoBehaviour
             yield return null;
         }
         rt.anchoredPosition = orig;
+        nodeShakeRoutines[idx] = null;
     }
 
     private void OpenSettings()

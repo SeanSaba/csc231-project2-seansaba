@@ -32,7 +32,15 @@ public class PatrolEnemy : MonoBehaviour
         }
     }
 
-    private void OnTriggerEnter2D(Collider2D collision)
+    private void OnTriggerEnter2D(Collider2D collision) => HandleCollision(collision);
+    private void OnTriggerStay2D(Collider2D collision) => HandleCollision(collision);
+
+    public void TakeBlasterHit()
+    {
+        if (!isDefeated) Defeat(null);
+    }
+
+    private void HandleCollision(Collider2D collision)
     {
         if (isDefeated) return;
 

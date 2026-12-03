@@ -50,6 +50,7 @@ public static class Project3SceneBuilder
 
         // WorldMapController (Title Screen + Interactive 3-Node Map + Settings + Grand Finale)
         WorldMapController wmc = mgrGo.AddComponent<WorldMapController>();
+        mgrGo.AddComponent<LivePlaytestBot>();
         SerializedObject wSo = new SerializedObject(wmc);
         wSo.FindProperty("worldMapBackdropTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/UI_WorldMapBackdrop.png");
         wSo.FindProperty("titleBackdropTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/UI_TitleBackdrop.png");
@@ -178,12 +179,13 @@ public static class Project3SceneBuilder
         SerializedObject gmSo = new SerializedObject(gm);
         gmSo.FindProperty("levelIndex").intValue = levelNum;
         gmSo.FindProperty("levelDisplayName").stringValue = isL3 ? "LEVEL 3: ABYSSAL CITADEL" : "LEVEL 2: GALE & RIFT CATACOMBS";
-        gmSo.FindProperty("totalCrystals").intValue = isL3 ? 28 : 24;
+        gmSo.FindProperty("totalCrystals").intValue = isL3 ? 32 : 27;
         gmSo.ApplyModifiedProperties();
 
         UIManager uim = mgrGo.AddComponent<UIManager>();
         AudioManager am = mgrGo.AddComponent<AudioManager>();
         ParticleFXManager pfx = mgrGo.AddComponent<ParticleFXManager>();
+        mgrGo.AddComponent<LivePlaytestBot>();
 
         SerializedObject pfxSo = new SerializedObject(pfx);
         pfxSo.FindProperty("dustTexture").objectReferenceValue = dustTex;
@@ -388,6 +390,10 @@ public static class Project3SceneBuilder
         Sprite[] crawlerFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/ScrapCrawler_Frame_{0}.png", 4);
         Sprite[] sentryFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/BuzzSentry_Frame_{0}.png", 4);
         Sprite[] zombieFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/CavernZombie_{0}.png", 4);
+        Sprite[] spitterFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/VoidSpitter_{0}.png", 4);
+        Sprite[] juggernautFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/RiftJuggernaut_{0}.png", 4);
+        Sprite[] wraithFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/AbyssalWraith_{0}.png", 4);
+        Sprite[] magmaImpFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/MagmaImp_{0}.png", 4);
         Sprite[] riftPortalFrames = LevelBuilder.LoadFrames("Assets/Sprites/Environment/RiftPortal_{0}.png", 4);
         Sprite spikesSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/TeslaSpikes.png");
         Sprite spikeSlotSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/SpikeFloorSlot.png");
@@ -425,50 +431,18 @@ public static class Project3SceneBuilder
         {
             float bottomY = -9.5f;
             float height = Mathf.Max(1.0f, topOfFoundationY - bottomY);
-            float halfW = (width - 0.04f) * 0.5f;
-
-            if (includeArch && wallArchSprite != null && width >= 8.0f)
-            {
-                float archH = 2.4f;
-                GameObject archObj = new GameObject("FoundationArch");
-                archObj.transform.SetParent(foundationsParent.transform);
-                archObj.transform.position = new Vector3(centerX, topOfFoundationY - archH * 0.5f + 0.04f, 0f);
-                archObj.transform.localScale = new Vector3(1.6f, 1.6f, 1f);
-                SpriteRenderer asr = archObj.AddComponent<SpriteRenderer>();
-                asr.sprite = wallArchSprite;
-                asr.sortingOrder = -5;
-                asr.color = stoneTint * 0.85f;
-
-                float openingHalf = 1.73f;
-                float wingW = Mathf.Max(1.44f, halfW - openingHalf);
-                float wingCenterOffset = openingHalf + wingW * 0.5f;
-
-                foreach (float s in new[] { -1f, 1f })
-                {
-                    GameObject wing = new GameObject(s < 0f ? "FoundationWing_L" : "FoundationWing_R");
-                    wing.transform.SetParent(foundationsParent.transform);
-                    wing.transform.position = new Vector3(centerX + s * wingCenterOffset, bottomY + height * 0.5f, 0f);
-                    SpriteRenderer wsr = wing.AddComponent<SpriteRenderer>();
-                    wsr.sprite = foundationSprite;
-                    wsr.drawMode = SpriteDrawMode.Tiled;
-                    wsr.size = new Vector2(wingW, height);
-                    wsr.sortingOrder = -6;
-                    wsr.color = stoneTint * 0.92f;
-                }
-            }
-            else
-            {
-                float pierW = Mathf.Max(1.6f, width - 0.04f);
-                GameObject pier = new GameObject("FoundationPier");
-                pier.transform.SetParent(foundationsParent.transform);
-                pier.transform.position = new Vector3(centerX, bottomY + height * 0.5f, 0f);
-                SpriteRenderer psr = pier.AddComponent<SpriteRenderer>();
-                psr.sprite = foundationSprite;
-                psr.drawMode = SpriteDrawMode.Tiled;
-                psr.size = new Vector2(pierW, height);
-                psr.sortingOrder = -6;
-                psr.color = stoneTint * 0.92f;
-            }
+            // Always use Level-specific themed foundation masonry (NEVER green Level 1 mossy arch in L2/L3!)
+            float inset = isL3 ? 0.68f : 0.04f;
+            float pierW = Mathf.Max(1.6f, width - inset);
+            GameObject pier = new GameObject("FoundationPier");
+            pier.transform.SetParent(foundationsParent.transform);
+            pier.transform.position = new Vector3(centerX, bottomY + height * 0.5f, 0f);
+            SpriteRenderer psr = pier.AddComponent<SpriteRenderer>();
+            psr.sprite = foundationSprite;
+            psr.drawMode = SpriteDrawMode.Tiled;
+            psr.size = new Vector2(pierW, height);
+            psr.sortingOrder = -6;
+            psr.color = stoneTint * 0.94f;
         };
 
         System.Func<float, float, int, string, bool, bool, GameObject> createStonePlatform =
@@ -874,6 +848,128 @@ public static class Project3SceneBuilder
             sr.sortingOrder = 1;
         };
 
+        // NEW PROJECT 3 ENEMY PLACEMENT HELPERS (Void Spitter, Rift Juggernaut, Abyssal Wraith, Volcanic Magma Imp, Bounce Pad!)
+        System.Action<float, float, float, float> createSpitter = (x, surfaceTopY, patrolRadius, fireInt) =>
+        {
+            if (spitterFrames == null || spitterFrames[0] == null) return;
+            GameObject obj = new GameObject("VoidSpitter");
+            obj.transform.SetParent(enemiesParent.transform);
+            obj.transform.position = new Vector3(x, surfaceTopY + 0.96f, 0f);
+            obj.transform.localScale = new Vector3(0.82f, 0.82f, 1f);
+            SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+            sr.sprite = spitterFrames[0];
+            sr.sortingOrder = 5;
+            BoxCollider2D col = obj.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(1.45f, 1.75f);
+            VoidSpitterEnemy comp = obj.AddComponent<VoidSpitterEnemy>();
+            SerializedObject so = new SerializedObject(comp);
+            so.FindProperty("maxHealth").intValue = 3;
+            so.FindProperty("moveSpeed").floatValue = 1.8f;
+            so.FindProperty("patrolMinX").floatValue = x - patrolRadius;
+            so.FindProperty("patrolMaxX").floatValue = x + patrolRadius;
+            so.FindProperty("fireInterval").floatValue = fireInt;
+            so.FindProperty("spriteRenderer").objectReferenceValue = sr;
+            AssignSpriteArray(so.FindProperty("frames"), spitterFrames);
+            so.ApplyModifiedProperties();
+        };
+
+        System.Action<float, float, float> createJuggernaut = (x, surfaceTopY, patrolRadius) =>
+        {
+            if (juggernautFrames == null || juggernautFrames[0] == null) return;
+            GameObject obj = new GameObject("RiftJuggernaut");
+            obj.transform.SetParent(enemiesParent.transform);
+            obj.transform.position = new Vector3(x, surfaceTopY + 1.18f, 0f);
+            obj.transform.localScale = new Vector3(0.96f, 0.96f, 1f);
+            SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+            sr.sprite = juggernautFrames[0];
+            sr.sortingOrder = 5;
+            BoxCollider2D col = obj.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(1.55f, 2.15f);
+            RiftJuggernautEnemy comp = obj.AddComponent<RiftJuggernautEnemy>();
+            SerializedObject so = new SerializedObject(comp);
+            so.FindProperty("maxHealth").intValue = 5;
+            so.FindProperty("walkSpeed").floatValue = 2.0f;
+            so.FindProperty("patrolMinX").floatValue = x - patrolRadius;
+            so.FindProperty("patrolMaxX").floatValue = x + patrolRadius;
+            so.FindProperty("spriteRenderer").objectReferenceValue = sr;
+            AssignSpriteArray(so.FindProperty("frames"), juggernautFrames);
+            so.ApplyModifiedProperties();
+        };
+
+        System.Action<float, float, float, float> createWraith = (x, y, rangeX, rangeY) =>
+        {
+            if (wraithFrames == null || wraithFrames[0] == null) return;
+            GameObject obj = new GameObject("AbyssalWraith");
+            obj.transform.SetParent(enemiesParent.transform);
+            obj.transform.position = new Vector3(x, y, 0f);
+            obj.transform.localScale = new Vector3(0.84f, 0.84f, 1f);
+            SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+            sr.sprite = wraithFrames[0];
+            sr.sortingOrder = 6;
+            CircleCollider2D col = obj.AddComponent<CircleCollider2D>();
+            col.isTrigger = true;
+            col.radius = 0.82f;
+            AbyssalWraithEnemy comp = obj.AddComponent<AbyssalWraithEnemy>();
+            SerializedObject so = new SerializedObject(comp);
+            so.FindProperty("maxHealth").intValue = 2;
+            so.FindProperty("hoverSpeed").floatValue = 2.6f;
+            so.FindProperty("boundsMin").vector2Value = new Vector2(x - rangeX, y - rangeY);
+            so.FindProperty("boundsMax").vector2Value = new Vector2(x + rangeX, y + rangeY);
+            so.FindProperty("spriteRenderer").objectReferenceValue = sr;
+            AssignSpriteArray(so.FindProperty("frames"), wraithFrames);
+            so.ApplyModifiedProperties();
+        };
+
+        System.Action<float, float, float> createMagmaImp = (x, surfaceTopY, patrolRadius) =>
+        {
+            if (magmaImpFrames == null || magmaImpFrames[0] == null) return;
+            GameObject obj = new GameObject("MagmaImp");
+            obj.transform.SetParent(enemiesParent.transform);
+            obj.transform.position = new Vector3(x, surfaceTopY + 0.88f, 0f);
+            obj.transform.localScale = new Vector3(0.78f, 0.78f, 1f);
+            SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+            sr.sprite = magmaImpFrames[0];
+            sr.sortingOrder = 5;
+            BoxCollider2D col = obj.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(1.30f, 1.65f);
+            MagmaImpEnemy comp = obj.AddComponent<MagmaImpEnemy>();
+            SerializedObject so = new SerializedObject(comp);
+            so.FindProperty("maxHealth").intValue = 3;
+            so.FindProperty("runSpeed").floatValue = 3.5f;
+            so.FindProperty("patrolMinX").floatValue = x - patrolRadius;
+            so.FindProperty("patrolMaxX").floatValue = x + patrolRadius;
+            so.FindProperty("groundY").floatValue = surfaceTopY;
+            so.FindProperty("spriteRenderer").objectReferenceValue = sr;
+            AssignSpriteArray(so.FindProperty("frames"), magmaImpFrames);
+            so.ApplyModifiedProperties();
+        };
+
+        System.Action<Transform, float, float, float> createBouncePad = (parent, x, surfaceTopY, launchY) =>
+        {
+            GameObject pad = new GameObject("ConduitBouncePad");
+            pad.transform.SetParent(parent);
+            pad.transform.position = new Vector3(x, surfaceTopY + 0.16f, 0f);
+            SpriteRenderer sr = pad.AddComponent<SpriteRenderer>();
+            sr.sprite = metalConduit;
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.size = new Vector2(2.2f, 0.36f);
+            sr.sortingOrder = 4;
+            sr.color = new Color(0.25f, 1f, 0.92f, 1f);
+            BoxCollider2D col = pad.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(2.1f, 0.55f);
+            BouncePad bp = pad.AddComponent<BouncePad>();
+            SerializedObject so = new SerializedObject(bp);
+            so.FindProperty("launchVelocityY").floatValue = launchY;
+            so.FindProperty("padRenderer").objectReferenceValue = sr;
+            so.ApplyModifiedProperties();
+            LevelBuilder.CreateAmbientParticles(pad.transform, "PadLiftSparks", new Vector3(0f, 0.22f, 0f), new Vector3(1.8f, 0.25f, 0.1f),
+                new Color(0.25f, 1f, 0.95f, 0.85f), 10f, 0.7f, 0.18f, 1.6f, sparkleMat, 5, true, -0.45f, false);
+        };
+
         // NEW PROJECT 3 HELPER: Wind Gale Zone with Directional Visible Wind Streaks!
         System.Action<float, float, float, float, Vector2, string> createWindZone =
             (centerX, centerY, width, height, force, name) =>
@@ -1037,9 +1133,13 @@ public static class Project3SceneBuilder
             addGroundedTierFloor(chCenterX,        chFloorY + 2.9f, 6.8f, "RiftFloor_MidCenter");
             addGroundedTierFloor(chCenterX + 9.8f, chFloorY + 2.9f, 6.8f, "RiftFloor_MidRight");
 
-            // Upper-Tier High Floors (+5.75 units above ground — jump from mid-tier or double-dash up!)
+            // Upper-Tier High Floors (+5.75 units above ground — jump from mid-tier or launch from Bounce Pads!)
             addGroundedTierFloor(chCenterX - 5.0f, chFloorY + 5.75f, 6.4f, "RiftFloor_UpperLeft");
             addGroundedTierFloor(chCenterX + 5.0f, chFloorY + 5.75f, 6.4f, "RiftFloor_UpperRight");
+
+            // Twin Conduit Bounce Pads planted flush on the ground floor to launch Kip into the multi-tier firefight!
+            createBouncePad(encRoot.transform, chCenterX - 13.8f, chFloorY, 20.5f);
+            createBouncePad(encRoot.transform, chCenterX + 13.8f, chFloorY, 20.5f);
 
             // Ambient violet spores inside chamber
             LevelBuilder.CreateAmbientParticles(encRoot.transform, "RiftChamberSpores",
@@ -1083,19 +1183,24 @@ public static class Project3SceneBuilder
             SerializedObject entSo = new SerializedObject(entryPortal);
             entSo.FindProperty("isReturnPortal").boolValue = false;
             entSo.FindProperty("destinationPos").vector3Value = chamberSpawnPos;
-            entSo.FindProperty("chamberCameraMin").vector2Value = new Vector2(chMinX + 9.2f, chFloorY + 5.6f);
-            entSo.FindProperty("chamberCameraMax").vector2Value = new Vector2(chMaxX - 9.2f, chFloorY + 6.4f);
+            entSo.FindProperty("chamberCameraMin").vector2Value = new Vector2(chMinX + 9.2f, chFloorY + 4.1f);
+            entSo.FindProperty("chamberCameraMax").vector2Value = new Vector2(chMaxX - 9.2f, chFloorY + 5.8f);
             entSo.FindProperty("linkedReturnPortal").objectReferenceValue = retPortal;
             entSo.FindProperty("portalRenderer").objectReferenceValue = entrySr;
             entSo.ApplyModifiedProperties();
 
-            // Wire dynamic back-spawning + higher-floor zombie waves, 3-hit HP, 30s timer & linkedEntryPortal onto Return Portal!
+            // Wire dynamic mixed elite horde across ALL 3 floors, 30s timer & linkedEntryPortal onto Return Portal!
             SerializedObject retSo = new SerializedObject(retPortal);
             retSo.FindProperty("isReturnPortal").boolValue = true;
             retSo.FindProperty("destinationPos").vector3Value = returnExitPos;
             retSo.FindProperty("linkedEntryPortal").objectReferenceValue = entryPortal;
             retSo.FindProperty("portalRenderer").objectReferenceValue = retSr;
             AssignSpriteArray(retSo.FindProperty("zombieFrames"), zombieFrames);
+            AssignSpriteArray(retSo.FindProperty("spitterFrames"), spitterFrames);
+            AssignSpriteArray(retSo.FindProperty("juggernautFrames"), juggernautFrames);
+            AssignSpriteArray(retSo.FindProperty("wraithFrames"), wraithFrames);
+            AssignSpriteArray(retSo.FindProperty("magmaImpFrames"), magmaImpFrames);
+            retSo.FindProperty("isVolcanicLevel").boolValue = isL3;
             retSo.FindProperty("waveZombieCount").intValue = zombieCount;
             retSo.FindProperty("waveZombieHp").intValue = 3; // Exactly 3 gun hits to kill each zombie!
             retSo.FindProperty("waveZombieSpeed").floatValue = zombieSpeed;
@@ -1160,11 +1265,11 @@ public static class Project3SceneBuilder
             createWindZone(60.5f, 3.5f, 4.5f, 7.5f, new Vector2(2.0f, 18.0f), "WindZone_Updraft1");
             createCrystal(60.5f, 5.2f);
 
-            // High Ledge reached via Updraft + Sawblade
+            // High Ledge reached via Updraft + Sawblade + Void Spitter!
             createStonePlatform(70.0f, 4.6f, 11, "L2_HighWindBridge", true, true);            // X=[63.4 .. 76.6]
             createSawblade(68.0f, 5.2f, new Vector3(0f, 2.4f, 0f), 2.4f, 0f);
             createCrystal(68.0f, 6.6f);
-            createCrawler(73.2f, 4.6f, 2.0f, 3.0f);
+            createSpitter(73.4f, 4.6f, 2.0f, 2.7f);                                           // Ranged Void Spitter!
             createCrystal(73.2f, 5.8f);
 
             // SECTION 3 (X: 78 .. 114): CHECKPOINT #1 + ZOMBIE RIFT PORTAL #1!
@@ -1186,13 +1291,15 @@ public static class Project3SceneBuilder
             createStonePlatform(128.0f, 3.6f, 10, "L2_AcidRimL", true, false);                // X=[122.0 .. 134.0]
             createPopUpSpikes(126.0f, 3.6f, 2.2f, false, 0f);
             createCrystal(126.0f, 5.1f);
-            createAcidPool(137.0f, 3.6f, 6.0f);                                               // Trench [134.0 .. 140.0]
-            createTiledPlatform(137.0f, 4.9f, 3.0f, 0.9f, floatingLedge, "L2_AcidBridgeCrumble", true);
-            createCrystal(137.0f, 6.3f);
+            // Solid stone Acid Pit Basin floor right underneath the Acid Pool (ZERO floating acid!)
+            createStonePlatform(137.2f, 2.35f, 6, "L2_AcidPitBasinFloor", true, false);       // X=[133.6 .. 140.8]
+            createAcidPool(137.2f, 3.6f, 6.5f);                                               // Trench [134.0 .. 140.4]
+            createTiledPlatform(137.2f, 4.9f, 3.0f, 0.9f, floatingLedge, "L2_AcidBridgeCrumble", true);
+            createCrystal(137.2f, 6.3f);
 
             createStonePlatform(147.0f, 3.6f, 11, "L2_SentryGorge", true, false);             // X=[140.4 .. 153.6]
             createCavernCeiling(147.0f, 10.6f, 12.0f, "L2_Ceiling1");
-            createSentry(146.5f, 6.4f, 2.6f, 0.8f);
+            createWraith(146.5f, 6.8f, 4.5f, 2.0f);                                           // Spectral Abyssal Wraith!
             createStalactite(144.2f, 10.6f);
             createStalactite(150.0f, 10.6f);
             createCrystal(146.5f, 5.0f);
@@ -1226,20 +1333,20 @@ public static class Project3SceneBuilder
             createPopUpSpikes(231.5f, 4.2f, 2.0f, true, 0f);
             createSawblade(235.5f, 4.8f, new Vector3(0f, 2.5f, 0f), 2.7f, 0f);
             createCrystal(235.5f, 6.8f);
-            createCrawler(239.8f, 4.2f, 2.0f, 3.3f);
+            createSpitter(239.8f, 4.2f, 2.0f, 2.4f);                                          // Void Spitter guardian!
             createCrystal(240.5f, 5.4f);
 
-            // Updraft + Final Pre-Boss Block
-            createWindZone(246.0f, 4.8f, 4.0f, 7.0f, new Vector2(2.5f, 16.5f), "WindZone_Updraft2");
+            // Updraft + Final Pre-Boss Block guarded by Armored Rift Juggernaut!
+            createWindZone(246.0f, 4.8f, 4.0f, 7.0f, new Vector2(2.5f, 18.0f), "WindZone_Updraft2");
             createStonePlatform(259.0f, 4.4f, 15, "L2_PreBossGauntlet2", true, false);        // X=[250.0 .. 268.0]
             createCavernCeiling(259.5f, 11.4f, 12.0f, "L2_Ceiling2");
-            createCheckpoint(252.2f, 4.4f, "Checkpoint_L2_3");
-            createSawblade(257.0f, 5.0f, new Vector3(0f, 2.4f, 0f), 2.8f, 0.3f);
-            createCrystal(257.0f, 6.8f);
+            createJuggernaut(254.0f, 4.4f, 2.6f);                                             // Heavy Rift Juggernaut!
+            createSawblade(257.5f, 5.0f, new Vector3(0f, 2.4f, 0f), 2.8f, 0.3f);
+            createCrystal(257.5f, 6.8f);
             createSentry(261.5f, 7.6f, 2.2f, 0.8f);
             createStalactite(261.5f, 11.4f);
             createPopUpSpikes(264.5f, 4.4f, 2.0f, false, 0.2f);
-            createCrystal(265.2f, 5.8f); // Crystal #24!
+            createCrystal(265.2f, 5.8f); // Final L2 Crystal (#27)!
 
             bossSanctuaryX = 276.0f;
             bossArenaCenterX = 297.5f; // BossArenaBlock spans [283.1 .. 311.9]
@@ -1268,23 +1375,24 @@ public static class Project3SceneBuilder
             createCrystal(24.0f, 5.2f);
 
             createStonePlatform(32.5f, 3.8f, 10, "L3_SkyLanding1", true, false);              // X=[26.5 .. 38.5]
-            createCrawler(32.5f, 3.8f, 3.0f, 3.3f);
+            createMagmaImp(32.5f, 3.8f, 3.2f);                                                // Leaping Volcanic Magma Imp!
             createCrystal(32.5f, 5.2f);
             createCrystal(36.8f, 5.2f);
 
-            // SECTION 2 (X: 40 .. 94): Heavy Gale Storm Tower + Sawblade Shaft + Acid River!
+            // SECTION 2 (X: 40 .. 94): Heavy Gale Storm Tower + Sawblade Shaft + Grounded Magma-Acid River!
             createWindZone(48.0f, 5.2f, 14.0f, 7.5f, new Vector2(-17.5f, 0f), "L3_WindStorm1");
             createTiledPlatform(45.5f, 4.2f, 4.2f, 1.0f, floatingLedge, "L3_WindLedge1", true);
             createCrystal(45.5f, 5.8f);
-            createSentry(51.0f, 7.4f, 2.4f, 0.9f);
+            createWraith(51.0f, 7.6f, 4.5f, 2.2f);                                            // Spectral Abyssal Wraith!
             createTiledPlatform(53.5f, 4.8f, 4.2f, 1.0f, floatingLedge, "L3_WindLedge2", false);
             createCrystal(53.5f, 6.4f);
 
-            // Magma-Acid River with Flying Sentries & Moving Conduit
+            // Magma-Acid River WITH Solid Obsidian Basin Floor Underneath (ZERO floating lava!)
             createStonePlatform(64.0f, 3.6f, 9, "L3_MagmaRimL", true, false);                 // X=[58.6 .. 69.4]
             createPopUpSpikes(62.2f, 3.6f, 2.2f, true, 0f);
             createCrystal(62.2f, 5.2f);
-            createAcidPool(74.4f, 3.6f, 10.0f);                                               // Trench [69.4 .. 79.4]
+            createStonePlatform(74.4f, 2.35f, 9, "L3_MagmaBasinFloor", true, false);          // X=[69.0 .. 79.8]
+            createAcidPool(74.4f, 3.6f, 10.2f);                                               // Trench [69.4 .. 79.4]
             createSawblade(74.4f, 4.6f, new Vector3(0f, 3.2f, 0f), 2.8f, 0.4f);
             createCrystal(74.4f, 7.6f);
 
@@ -1302,8 +1410,8 @@ public static class Project3SceneBuilder
             createCrystal(104.0f, 5.5f);
 
             createStonePlatform(118.0f, 4.2f, 15, "L3_ZombieRift1Deck", true, true);          // X=[109.0 .. 127.0]
-            createTutorial(111.0f, 4.2f, "ABYSSAL ZOMBIE RIFT #1",
-                "Enter the Purple Rift and blast ALL 5 Armored Cavern Zombies with [F / Click] to unlock the Return Portal!");
+            createTutorial(111.0f, 4.2f, "ABYSSAL RIFT ARENA #1",
+                "Enter the Purple Rift and slay ALL 6 Rift Monsters (Zombies, Spitters, Wraiths & Juggernaut) in 30 seconds!");
             createZombieRiftEncounter(116.5f, 4.2f, 1, 6, 3.5f, "L3_Rift1");
             createCrystal(124.2f, 5.6f);
 
@@ -1312,20 +1420,21 @@ public static class Project3SceneBuilder
             createCrystal(132.5f, 7.8f);
             createStonePlatform(142.5f, 7.2f, 10, "L3_SkySpire1", true, false);               // X=[136.5 .. 148.5]
             createPopUpSpikes(141.0f, 7.2f, 2.2f, false, 0f);
-            createCrawler(145.0f, 7.2f, 2.0f, 3.4f);
+            createMagmaImp(145.0f, 7.2f, 2.5f);                                               // Leaping Magma Imp!
             createCrystal(142.5f, 8.8f);
 
-            // Massive Flight Chasm with Double Sawblades & Mid-Air Crystals
+            // Massive Flight Chasm with Double Sawblades, Abyssal Wraith & Mid-Air Crystals
             createSawblade(155.0f, 6.8f, new Vector3(0f, 3.4f, 0f), 2.9f, 0f);
             createCrystal(155.0f, 10.2f);
             createTiledPlatform(161.5f, 6.8f, 3.8f, 1.0f, floatingLedge, "L3_SkyRestCrumble", true);
             createCrystal(161.5f, 8.2f);
+            createWraith(161.5f, 9.6f, 5.0f, 2.2f);                                           // Aerial Wraith ambush!
             createSawblade(168.0f, 6.4f, new Vector3(0f, 3.4f, 0f), 2.9f, 0.5f);
             createCrystal(168.0f, 9.8f);
 
             createStonePlatform(180.0f, 5.6f, 12, "L3_SkyBridge2", true, true);               // X=[172.8 .. 187.2]
             createSentry(178.0f, 8.6f, 2.6f, 0.8f);
-            createCrawler(182.0f, 5.6f, 2.5f, 3.4f);
+            createSpitter(182.2f, 5.6f, 2.8f, 2.3f);                                          // Ranged Void Spitter!
             createCrystal(177.5f, 7.0f);
             createCrystal(184.0f, 7.0f);
 
@@ -1357,24 +1466,24 @@ public static class Project3SceneBuilder
             createPopUpSpikes(274.5f, 4.8f, 2.2f, true, 0f);
             createSawblade(279.0f, 5.4f, new Vector3(0f, 2.8f, 0f), 3.1f, 0f);
             createCrystal(279.0f, 7.6f);
-            createCrawler(283.2f, 4.8f, 2.0f, 3.6f);
+            createMagmaImp(283.2f, 4.8f, 2.5f);                                               // Leaping Volcanic Magma Imp!
             createCrystal(284.0f, 6.2f);
 
-            // High-Wind Flight Leap to Final Checkpoint Block
-            createWindZone(293.0f, 6.0f, 9.0f, 7.5f, new Vector2(-14.0f, 12.0f), "L3_WindFinale");
+            // High-Wind Flight Leap to Final Pre-Boss Obsidian Citadel Hall!
+            createWindZone(293.0f, 6.0f, 9.0f, 7.5f, new Vector2(-14.0f, 16.0f), "L3_WindFinale");
             createCrystal(293.0f, 8.2f);
 
             createStonePlatform(312.5f, 4.8f, 18, "L3_ObsidianHall2", true, true);            // X=[301.7 .. 323.3]
             createCavernCeiling(313.5f, 11.8f, 14.0f, "L3_Ceiling2");
-            createCheckpoint(304.2f, 4.8f, "Checkpoint_L3_3");
-            createPopUpSpikes(309.0f, 4.8f, 2.0f, true, 0f);
+            createJuggernaut(305.5f, 4.8f, 3.2f);                                             // Heavy Armored Rift Juggernaut!
+            createPopUpSpikes(309.5f, 4.8f, 2.0f, true, 0f);
             createSawblade(313.5f, 5.4f, new Vector3(0f, 2.6f, 0f), 3.1f, 0.2f);
             createCrystal(313.5f, 7.8f);
             createSentry(318.0f, 8.2f, 2.2f, 0.8f);
             createStalactite(316.0f, 11.8f);
             createStalactite(320.2f, 11.8f);
             createPopUpSpikes(321.2f, 4.8f, 1.8f, false, 0.3f);
-            createCrystal(321.2f, 6.4f); // Crystal #28!
+            createCrystal(321.2f, 6.4f); // Final L3 Crystal (#32)!
 
             bossSanctuaryX = 332.0f;
             bossArenaCenterX = 354.5f; // BossArenaBlock spans [340.1 .. 368.9]
@@ -1383,10 +1492,11 @@ public static class Project3SceneBuilder
             endBarrierX = 367.7f;      // Solid invisible wall right behind portal — Kip CANNOT walk/dash/fly past it!
         }
 
-        // ==================== ORANGE GEM SANCTUARY + ESCALATING FINAL BOSS ARENA ====================
+        // ==================== ORANGE GEM SANCTUARY + BOSS-GATE CHECKPOINT + ESCALATING FINAL BOSS ARENA ====================
         float arenaY = isL3 ? 4.8f : 4.4f;
         createStonePlatform(bossSanctuaryX, arenaY, 6, "OrangeGemSanctuary", true, false);
-        createTutorial(bossSanctuaryX - 0.6f, arenaY,
+        createCheckpoint(bossSanctuaryX - 1.8f, arenaY, isL3 ? "Checkpoint_L3_BossGate" : "Checkpoint_L2_BossGate");
+        createTutorial(bossSanctuaryX - 0.2f, arenaY,
             isL3 ? "OMEGA OVERSEER GATE" : "STORM OVERSEER GATE",
             isL3
                 ? "Grab the Orange Gem to awaken the OMEGA ABYSSAL OVERSEER! Use Flight [HOLD SPACE], Double Dash, Blaster [F/Click], and Head Stomps!"
@@ -1461,7 +1571,7 @@ public static class Project3SceneBuilder
         GameObject bossObj = new GameObject(isL3 ? "FinalBoss_OmegaOverseer" : "FinalBoss_StormOverseer");
         bossObj.transform.SetParent(enemiesParent.transform);
         float bossScale = isL3 ? 1.38f : 1.24f;
-        bossObj.transform.position = new Vector3(bossX, arenaY + 1.36f * bossScale, 0f);
+        bossObj.transform.position = new Vector3(bossX, arenaY + 1.48f * bossScale, 0f);
         bossObj.transform.localScale = new Vector3(bossScale, bossScale, 1f);
 
         SpriteRenderer bossSr = bossObj.AddComponent<SpriteRenderer>();

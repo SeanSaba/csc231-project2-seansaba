@@ -9,8 +9,8 @@
 - **Build Scenes (In Order):**
   1. `Assets/Scenes/WorldMap.unity` *(Startup Title Screen, Interactive 3-Level Overworld Map, Settings, Unlock Animations, Grand Finale Ending)*
   2. `Assets/Scenes/Level1.unity` *(Level 1: Reactor Caves — 20 Crystals, Air Dash, Dread Conduit Overseer 12 HP)*
-  3. `Assets/Scenes/Level2.unity` *(Level 2: Gale & Rift Catacombs — 24 Crystals, Wind Zones, 2 Zombie Rift Chambers + Aether Blaster Gun, Double Air Dash, Storm Rift Overseer 18 HP)*
-  4. `Assets/Scenes/Level3.unity` *(Level 3: Abyssal Citadel — 28 Crystals, Propeller Flight + Double Dash, Heavy Winds, 2 Zombie Rifts, Omega Abyssal Overseer 24 HP)*
+  3. `Assets/Scenes/Level2.unity` *(Level 2: Gale & Rift Catacombs — 27 Crystals, Physical Wind Zones, 2 Multi-Tier Rift Arenas + Aether Blaster Gun, Void Spitters, Rift Juggernauts & Abyssal Wraiths, Double Air Dash, Storm Rift Overseer 18 HP)*
+  4. `Assets/Scenes/Level3.unity` *(Level 3: Abyssal Citadel — 32 Crystals, Propeller Flight + Double Dash, Volcanic Fire-Rocks, Magma Imps + All Elite Rift Archetypes, 2 Multi-Tier Rift Arenas, Omega Abyssal Overseer 24 HP)*
 - **Repository:** `csc231-project2-seansaba`
 - **Windows Release Build:** [`Builds/KipCavernConduit_Windows.zip`](Builds/KipCavernConduit_Windows.zip)
 
@@ -31,8 +31,9 @@
 | **Move Left / Right** | `A` / `D` | `Left` / `Right Arrow` | All Levels |
 | **Jump** *(Double Jump after Orange Gem)* | `Space` | `W` / `Up Arrow` | All Levels |
 | **Air Dash** *(2x Double Air Dash in Levels 2 & 3!)* | `Left Shift` | `Right Shift` / `J` | All Levels (2x in L2 & L3) |
-| **Aether Blaster Gun** *(Plasma Bolts)* | `F` | `Left Mouse Click` / `K` | Zombie Rift Chambers & L3 Omega Boss |
+| **Aether Blaster Gun** *(Mouse-Cursor / Directional Plasma Bolts)* | `F` | `Left Mouse Click` / `K` | Rift Arenas & L3 Omega Boss |
 | **Propeller Flight** *(Hold Mid-Air)* | `Hold Space` | `Hold W` / `Up Arrow` | **Level 3** (Rechargeable Flight Fuel Gauge) |
+| **Toggle Fullscreen** | `F11` | `Alt + Enter` | All Scenes |
 | **Pause Menu & Settings** | `Escape` | `P` | All Levels |
 
 ---
@@ -45,17 +46,30 @@
 - **Boss:** **Dread Conduit Overseer** (`bossTier = 1`, **12 HP**) — dark storm lighting, seismic footsteps, 1-shot -> 3-shot angry spread -> 5-shot final fury laser-locked volleys.
 
 ### Level 2 — Gale & Rift Catacombs (`Assets/Scenes/Level2.unity`)
-- **Length & Gems:** 318-unit storm-violet catacombs (longer & harder), **24 Blue Aether Crystals** + **1 Special Orange Gem**, 3 Gem-Gated Checkpoints.
-- **New Ability — Double Air Dash (`2x DASH`):** Kip gains 2 consecutive mid-air dashes to pierce storm headwinds and clear wide chasms.
-- **New Hazard — Directional Wind Gale Zones (`WindZone2D.cs`):** Visible cyan wind-streak particles pushing Kip horizontally against headwinds or launching him skyward on cavern updrafts.
-- **New Encounter — Dimensional Zombie Rift Portals + Aether Blaster Gun (`RiftPortal.cs`, `ZombieEnemy.cs`, `PlayerBlasterBolt.cs`):** Two swirling purple Dimensional Rifts teleport Kip into sealed underground Zombie Rift Chambers (`Y = -26`), automatically equip Kip's **Aether Blaster Gun**, and lock the Return Rift until all 4 (Rift #1) or 5 (Rift #2) shambling 4-frame **Cavern Zombies** are eliminated!
-- **Boss:** **Storm Rift Overseer** (`bossTier = 2`, **18 HP**) — faster movement, 2-shot rapid volleys -> 4-shot angry spreads + **Meteor Sky-Storms** raining molten boulders across the arena -> 6-shot two-wave final fury!
+- **Length & Gems:** 318-unit storm-violet catacombs (longer & harder), **27 Blue Aether Crystals** + **1 Special Orange Gem**, 3 Gem-Gated Checkpoints.
+- **New Ability — Double Air Dash (`2x DASH`):** Kip gains 2 consecutive mid-air dashes with glowing cyan/gold afterimages and projectile dash-phase invulnerability to pierce storm headwinds and clear wide chasms.
+- **New Hazard — Physical Wind Gale Zones (`WindZone2D.cs`):** Visible cyan wind-streak particles that physically push Kip against headwinds or launch him skyward on cavern updrafts.
+- **New Encounters — 3-Tiered Rift Arenas & Mixed Monster Hordes (`RiftPortal.cs`, `BouncePad.cs`, `PlayerBlasterBolt.cs`):** Two swirling purple Dimensional Rifts warp Kip into sealed 3-story underground Rift Arenas equipped with brass **Bounce Pads**, announce **`ZOMBIES ARE COMING`** with a spoken undead voice, arm Kip's **mouse/directional-aimed Aether Blaster**, and start a tense **30-second countdown** to slay mixed waves of **Cavern Zombies**, **Void Spitters**, **Rift Juggernauts**, and **Abyssal Wraiths**! Clearing a Rift heals `+1 Heart` and permanently seals the portal.
+- **Boss:** **Storm Rift Overseer** (`bossTier = 2`, **18 HP**) — faster movement, 2-shot rapid volleys -> 4-shot angry spreads + **Telegraphed Meteor Sky-Storms** (crimson warning beams) + **Jump-Slam Ground Shockwaves** -> 6-shot two-wave final fury!
 
 ### Level 3 — Abyssal Obsidian Citadel (`Assets/Scenes/Level3.unity`)
-- **Length & Gems:** 376-unit molten crimson-obsidian fortress (longest & hardest), **28 Blue Aether Crystals** + **1 Special Orange Gem**, 3 Gem-Gated Checkpoints.
+- **Length & Gems:** 376-unit molten crimson-obsidian fortress (longest & hardest), **32 Blue Aether Crystals** + **1 Special Orange Gem**, 3 Gem-Gated Checkpoints, lava rivers, glowing braziers, and falling background volcanic fire-rocks.
 - **New Ability — Propeller Flight (`FLIGHT` Fuel Bar):** Hold `SPACE / W` mid-air to activate Kip's steampunk backpack propeller to cross massive vertical sawblade chasms and sky-towers, paired with Double Air Dash!
-- **Combined Mechanics:** Combines every hazard and encounter across the entire game — Heavy Gale Winds, 2 Armored Zombie Rift Chambers (5 & 6 Cavern Zombies), Magma-Acid Rivers, Aerial Sawblade Shafts, Moving Conduits, Crumbling Bridges, Pop-Up Spikes, Stalactites, Crawlers, and Sentries.
-- **Final Boss:** **Omega Abyssal Overseer** (`bossTier = 3`, **24 HP**) — towering 1.38× scale war-golem firing 3-shot fans + sky meteors -> 5-shot angry spreads + meteor storms + **summons Cavern Zombie minions directly into the boss arena** (auto-equipping Kip's Aether Blaster!) -> 7-shot meltdown barrage + 5-meteor storm!
+- **Combined Mechanics & Volcanic Bestiary:** Combines every hazard and enemy across the entire game — Heavy Gale Winds, 2 Elite 3-Tier Rift Arenas, Magma-Acid Basins, Aerial Sawblade Shafts, Moving Conduits, Crumbling Bridges, Pop-Up Spikes, Stalactites, **Volcanic Magma Imps**, **Void Spitters**, **Rift Juggernauts**, **Abyssal Wraiths**, Scrap Crawlers, and Buzz Sentries.
+- **Final Boss:** **Omega Abyssal Overseer** (`bossTier = 3`, **24 HP**) — towering 1.38× scale war-golem firing 3-shot fans + telegraphed sky meteors + Jump-Slam Shockwaves -> 5-shot angry spreads + meteor storms + **summons Cavern Zombie minions directly into the boss arena** (auto-equipping Kip's Aether Blaster!) -> 7-shot meltdown barrage + 5-meteor storm!
+
+---
+
+## Expanded Bestiary & Combat Polish
+- **7 Distinct Hand-Animated Enemy Archetypes:**
+  1. **Scrap Crawler (`PatrolEnemy.cs`)** — Ground-patrolling mechanical crawler.
+  2. **Buzz Sentry (`FlyingEnemy.cs`)** — Hovering aerial drone guarding chasms.
+  3. **Cavern Zombie (`ZombieEnemy.cs`)** — Relentless 3-HP undead pursuer that climbs & chases across Rift Arena floors.
+  4. **Void Spitter (`VoidSpitterEnemy.cs`)** — 3-HP ranged acid-tank crawler that telegraphs a neon jaw glow before lobbing arcing acid plasma orbs from elevated ledges & Rift tiers.
+  5. **Rift Juggernaut (`RiftJuggernautEnemy.cs`)** — 5-HP heavy armored shield-knight that charges at high speed; vulnerable to high-impact **Air Dash Armor-Breaks** (3 heavy damage + freeze-frame hitstop).
+  6. **Abyssal Wraith (`AbyssalWraithEnemy.cs`)** — 2-HP spectral phantom that hovers menacingly and swoop-dives diagonally across multi-floor arenas.
+  7. **Volcanic Magma Imp (`MagmaImpEnemy.cs`)** — 3-HP Level 3 fire gremlin that leaps in parabolic arcs and spits blazing magma embers upon landing.
+- **Combat Game Feel:** Diegetic world-space **Enemy Health Bars** (`EnemyHealthBar.cs`), crisp **Hitstop freeze-frames** on kills & boss stomps, **Dash Afterimage ghosts**, **Dash-Phase dodge** through enemy & boss projectiles, and **Mouse-Cursor + Directional aiming** for the Aether Blaster.
 
 ---
 

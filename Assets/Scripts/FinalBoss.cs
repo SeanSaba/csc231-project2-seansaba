@@ -67,6 +67,11 @@ public class FinalBoss : MonoBehaviour
     private Vector3 arenaGroundOriginPos;
     private bool hasArenaGroundOrigin;
     private Coroutine groundShudderRoutine;
+    private Coroutine activeAttackRoutine;
+    private Coroutine activeStaggerRoutine;
+    private readonly System.Collections.Generic.List<GameObject> summonedMinions = new System.Collections.Generic.List<GameObject>();
+    private float arenaFloorY = 2.6f;
+    private int attackCycleCounter = 0;
 
     private Camera mainCam;
     private Color originalCamBgColor;
@@ -256,6 +261,28 @@ public class FinalBoss : MonoBehaviour
         // Stay completely hidden and dormant until the Orange Gem is taken!
         if (!isSummonedByGem || !isFightActive || isSpawningIn) return;
 
+        // Compute dynamic arena floor height from ArenaGround collider (fixes L2/L3 footstep & minion grounding!)
+        if (arenaGroundTransform != null)
+        {
+            BoxCollider2D gc = arenaGroundTransform.GetComponent<BoxCollider2D>();
+            if (gc != null) arenaFloorY = gc.bounds.max.y;
+        }
+
+        // Respect activationDistance: if Kip died & respawned far back outside the arena, pause attacking until Kip returns!
+        float distToPlayer = Mathf.Abs(playerTransform.position.x - transform.position.x);
+        if (distToPlayer > activationDistance + 8.0f)
+        {
+            DisableLaser();
+            return;
+        }
+
+        // If Kip respawned and re-entered Level 3 Omega Boss arena while enraged, restore Kip's Aether Blaster!
+        if (bossTier >= 3 && hasTriggeredHalfAngry)
+        {
+            var pcRe = playerTransform.GetComponent<PlayerController>();
+            if (pcRe != null && !pcRe.HasBlasterEquipped) pcRe.EquipBlaster(true);
+        }
+
         // Drive dark, scary Final Boss atmosphere & occasional ominous lightning flashes!
         UpdateBossDarkLighting();
 
@@ -320,7 +347,15 @@ public class FinalBoss : MonoBehaviour
         attackTimer -= Time.deltaTime;
         if (attackTimer <= 0f)
         {
-            StartCoroutine(ScanTargetAndShootRoutine());
+            attackCycleCounter++;
+            if (bossTier >= 2 && (attackCycleCounter % 3 == 0))
+            {
+                activeAttackRoutine = StartCoroutine(BossJumpSlamShockwaveRoutine());
+            }
+            else
+            {
+                activeAttackRoutine = StartCoroutine(ScanTargetAndShootRoutine());
+            }
         }
     }
 
@@ -371,12 +406,12 @@ public class FinalBoss : MonoBehaviour
             UIManager.Instance.PulseBossStepVignette(IsAngry ? 0.16f : 0.09f);
         }
 
-        // 5. Burst dust, stone rubble, and ceiling pebbles across the arena!
+        // 5. Burst dust, stone rubble, and ceiling pebbles across the arena (at dynamic arenaFloorY!)
         if (ParticleFXManager.Instance != null)
         {
             float footOffsetX = isLeftBoot ? -0.55f : 0.55f;
             if (spriteRenderer != null && spriteRenderer.flipX) footOffsetX = -footOffsetX;
-            Vector3 footPos = new Vector3(transform.position.x + footOffsetX, 2.65f, 0f);
+            Vector3 footPos = new Vector3(transform.position.x + footOffsetX, arenaFloorY + 0.06f, 0f);
             ParticleFXManager.Instance.PlayLandingDust(footPos);
             ParticleFXManager.Instance.EmitRubbleDust(footPos);
             if (IsAngry)
@@ -384,7 +419,7 @@ public class FinalBoss : MonoBehaviour
                 ParticleFXManager.Instance.EmitBossEmber(footPos + Vector3.up * 0.2f);
             }
             // Falling cavern ceiling dust shaken loose by the boss's massive footsteps!
-            Vector3 ceilingDustPos = new Vector3(transform.position.x + Random.Range(-7.5f, 5.5f), 8.2f, 0f);
+            Vector3 ceilingDustPos = new Vector3(transform.position.x + Random.Range(-7.5f, 5.5f), arenaFloorY + 6.0f, 0f);
             ParticleFXManager.Instance.EmitRubbleDust(ceilingDustPos);
         }
 
@@ -729,23 +764,107 @@ public class FinalBoss : MonoBehaviour
 
     private void LaunchMeteorSkyStorm(int count)
     {
-        float arenaLeft = arenaMinX - 8.5f;
-        float arenaRight = arenaMaxX + 1.5f;
+        // Strictly clamp meteors inside the Boss Arena (never onto OrangeGemSanctuary!) and show 0.55s crimson warning beams!
+        float arenaLeft = arenaMinX + 0.4f;
+        float arenaRight = arenaMaxX - 0.4f;
         for (int i = 0; i < count; i++)
         {
-            float rx = Mathf.Lerp(arenaLeft, arenaRight, (i + 0.5f) / Mathf.Max(1, count)) + Random.Range(-1.1f, 1.1f);
-            Vector3 skyPos = new Vector3(rx, startPos.y + 8.2f + i * 0.7f, 0f);
-            FireAimedShot(skyPos, Vector2.down, 0f, 8.8f + bossTier * 0.9f, new Color(1f, 0.35f, 0.18f));
+            float rx = Mathf.Lerp(arenaLeft, arenaRight, (i + 0.5f) / Mathf.Max(1, count)) + Random.Range(-0.9f, 0.9f);
+            rx = Mathf.Clamp(rx, arenaLeft, arenaRight);
+            StartCoroutine(TelegraphedMeteorDropRoutine(rx, i * 0.16f));
         }
+    }
+
+    private IEnumerator TelegraphedMeteorDropRoutine(float x, float delay)
+    {
+        if (delay > 0f) yield return new WaitForSeconds(delay);
+        if (isDefeated) yield break;
+
+        // Visible crimson floor-to-sky warning telegraph beam for 0.55s before impact!
+        GameObject beamGo = new GameObject("MeteorWarningBeam");
+        LineRenderer lr = beamGo.AddComponent<LineRenderer>();
+        lr.positionCount = 2;
+        lr.useWorldSpace = true;
+        lr.startWidth = 0.22f;
+        lr.endWidth = 0.22f;
+        lr.sortingOrder = 6;
+        lr.material = new Material(Shader.Find("Sprites/Default"));
+        lr.SetPosition(0, new Vector3(x, arenaFloorY, 0f));
+        lr.SetPosition(1, new Vector3(x, arenaFloorY + 9.0f, 0f));
+
+        float elapsed = 0f;
+        while (elapsed < 0.55f && !isDefeated)
+        {
+            float pulse = 0.4f + 0.6f * Mathf.Abs(Mathf.Sin(elapsed * 22f));
+            Color c = new Color(1f, 0.22f, 0.12f, pulse * 0.72f);
+            lr.startColor = c;
+            lr.endColor = new Color(1f, 0.4f, 0.1f, 0.12f);
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+        Destroy(beamGo);
+        if (isDefeated) yield break;
+
+        Vector3 skyPos = new Vector3(x, arenaFloorY + 8.5f, 0f);
+        FireAimedShot(skyPos, Vector2.down, 0f, 9.2f + bossTier * 0.8f, new Color(1f, 0.35f, 0.18f));
+    }
+
+    private IEnumerator BossJumpSlamShockwaveRoutine()
+    {
+        isAttacking = true;
+        DisableLaser();
+        SetFrame(IsAngry ? 4 : 1);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayBossRoarSound();
+
+        // Crouch windup (0.28s)
+        transform.localScale = new Vector3(baseScale.x * 1.15f, baseScale.y * 0.82f, baseScale.z);
+        yield return new WaitForSeconds(0.28f);
+        if (isDefeated || isStaggered) { isAttacking = false; yield break; }
+
+        // High parabolic leap toward Kip (clamped safely inside arena!)
+        float startX = transform.position.x;
+        float targetX = playerTransform != null
+            ? Mathf.Clamp(playerTransform.position.x + (playerTransform.position.x < startX ? 2.4f : -2.4f), arenaMinX + 1.0f, arenaMaxX - 1.0f)
+            : startX;
+
+        float dur = 0.62f;
+        float e = 0f;
+        while (e < dur && !isDefeated && !isStaggered)
+        {
+            float t = e / dur;
+            float nx = Mathf.Lerp(startX, targetX, t);
+            float ny = startPos.y + 4f * t * (1f - t) * 4.2f;
+            transform.position = new Vector3(nx, ny, transform.position.z);
+            transform.localScale = Vector3.Lerp(transform.localScale, baseScale, 10f * Time.deltaTime);
+            e += Time.deltaTime;
+            yield return null;
+        }
+        if (isDefeated) yield break;
+
+        transform.position = new Vector3(Mathf.Clamp(transform.position.x, arenaMinX, arenaMaxX), startPos.y, transform.position.z);
+        OnBossFootstep(true);
+        if (CameraController.Instance != null) CameraController.Instance.ShakeSeismic(0.35f, 0.42f, 1.4f);
+
+        // Twin low ground shockwaves radiating left & right along the arena floor (jump over them!)
+        float waveSpeed = 8.4f + bossTier * 0.8f;
+        Vector3 waveOrigin = new Vector3(transform.position.x, arenaFloorY + 0.52f, 0f);
+        FireAimedShot(waveOrigin, Vector2.left, 0f, waveSpeed, new Color(1f, 0.52f, 0.14f));
+        FireAimedShot(waveOrigin, Vector2.right, 0f, waveSpeed, new Color(1f, 0.52f, 0.14f));
+
+        yield return new WaitForSeconds(0.42f);
+        isAttacking = false;
+        attackTimer = IsAngry ? 0.95f : 1.45f;
     }
 
     private void SummonRiftZombieMinion()
     {
         if (zombieMinionFrames == null || zombieMinionFrames.Length == 0) return;
-        Vector3 spawnPos = new Vector3(Mathf.Clamp(transform.position.x - 3.5f, arenaMinX - 5f, arenaMaxX), startPos.y - 0.95f, 0f);
+        // Strictly clamp minion inside solid Boss Arena deck & flush on arenaFloorY!
+        float sx = Mathf.Clamp(transform.position.x - 3.2f, arenaMinX + 0.8f, arenaMaxX - 0.8f);
+        Vector3 spawnPos = new Vector3(sx, arenaFloorY + 0.86f, 0f);
         GameObject zGo = new GameObject("BossSummonedZombie");
         zGo.transform.position = spawnPos;
-        zGo.transform.localScale = new Vector3(0.68f, 0.68f, 1f);
+        zGo.transform.localScale = new Vector3(0.72f, 0.72f, 1f);
         SpriteRenderer zsr = zGo.AddComponent<SpriteRenderer>();
         zsr.sprite = zombieMinionFrames[0];
         zsr.sortingOrder = 5;
@@ -755,7 +874,8 @@ public class FinalBoss : MonoBehaviour
         zc.isTrigger = true;
         zc.size = new Vector2(1.1f, 1.9f);
         ZombieEnemy ze = zGo.AddComponent<ZombieEnemy>();
-        ze.Configure(arenaMinX - 8f, arenaMaxX + 2f, 2, 3.0f, null);
+        ze.Configure(arenaMinX + 0.5f, arenaMaxX - 0.5f, 3, 3.0f, null);
+        summonedMinions.Add(zGo);
         if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(spawnPos);
         if (AudioManager.Instance != null) AudioManager.Instance.PlayZombieGroanSound();
     }
@@ -763,7 +883,8 @@ public class FinalBoss : MonoBehaviour
     public void TakeGunChipDamage()
     {
         if (isDefeated || !isSummonedByGem || isSpawningIn || hitCooldownTimer > 0f) return;
-        TakeBossDamage(1, false);
+        // Blaster deals chip damage (min 1 HP) WITHOUT stagger-locking the Boss!
+        TakeBossDamage(1, false, true);
     }
 
     private void DisableLaser()
@@ -821,10 +942,10 @@ public class FinalBoss : MonoBehaviour
         }
     }
 
-    private void TakeBossDamage(int amount, bool fromHeadStomp)
+    private void TakeBossDamage(int amount, bool fromHeadStomp, bool fromGunChip = false)
     {
-        hitCooldownTimer = fromHeadStomp ? 0.72f : 0.48f;
-        DisableLaser();
+        hitCooldownTimer = fromHeadStomp ? 0.72f : (fromGunChip ? 0.35f : 0.48f);
+        if (!fromGunChip) DisableLaser();
 
         // STRICT KILL CONDITION: ONLY stomping his head can deal the lethal blow!
         if (!fromHeadStomp && currentHealth <= 1)
@@ -841,8 +962,17 @@ public class FinalBoss : MonoBehaviour
             {
                 UIManager.Instance.ShowToastNotification("WEAKENED! JUMP ON HIS HEAD TO KILL HIM!", 2.4f);
             }
-            StartCoroutine(StaggerRoutine(1.35f));
+            if (!fromGunChip)
+            {
+                if (activeStaggerRoutine != null) StopCoroutine(activeStaggerRoutine);
+                activeStaggerRoutine = StartCoroutine(StaggerRoutine(1.35f));
+            }
             return;
+        }
+
+        if (fromHeadStomp && GameManager.Instance != null)
+        {
+            GameManager.Instance.TriggerHitstop(0.055f);
         }
 
         if (fromHeadStomp)
@@ -907,9 +1037,10 @@ public class FinalBoss : MonoBehaviour
                 ? "OMEGA OVERSEER ENRAGED! BLASTER ACTIVE — BLAST ZOMBIES & FLY OVER HIS HEAD!"
                 : "THE OVERSEER IS ENRAGED! MULTI-SHOT TARGETING!"));
         }
-        else
+        else if (!fromGunChip)
         {
-            StartCoroutine(StaggerRoutine(fromHeadStomp ? 0.42f : 0.95f));
+            if (activeStaggerRoutine != null) StopCoroutine(activeStaggerRoutine);
+            activeStaggerRoutine = StartCoroutine(StaggerRoutine(fromHeadStomp ? 0.42f : 0.95f));
         }
     }
 
@@ -987,12 +1118,17 @@ public class FinalBoss : MonoBehaviour
         bodyCol.enabled = false;
         SetFrame(7);
 
-        // Clear all active projectiles cleanly
+        // Clear all active projectiles AND summoned zombie minions cleanly!
         BossProjectile[] activeProjs = FindObjectsByType<BossProjectile>(FindObjectsSortMode.None);
         for (int i = 0; i < activeProjs.Length; i++)
         {
             if (activeProjs[i] != null) Destroy(activeProjs[i].gameObject);
         }
+        for (int i = summonedMinions.Count - 1; i >= 0; i--)
+        {
+            if (summonedMinions[i] != null) Destroy(summonedMinions[i]);
+        }
+        summonedMinions.Clear();
 
         // REMOVE DOUBLE JUMP ABILITY ON BOSS KILL!
         var player = GameObject.FindGameObjectWithTag("Player");
