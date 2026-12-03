@@ -234,7 +234,7 @@ public class RiftPortal : MonoBehaviour
     {
         GameObject zObj = new GameObject($"RiftZombie_{index + 1}");
         zObj.transform.SetParent(transform.parent);
-        zObj.transform.position = new Vector3(spawnX, floorTopY + 1.03f, 0f);
+        zObj.transform.position = new Vector3(spawnX, floorTopY + 0.99f, 0f);
         zObj.transform.localScale = new Vector3(0.86f, 0.86f, 1f);
 
         SpriteRenderer zSr = zObj.AddComponent<SpriteRenderer>();

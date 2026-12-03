@@ -541,23 +541,45 @@ public static class LevelBuilder
                 so.ApplyModifiedProperties();
             };
 
-            // Helper: Tracked Sawblade mounted on a real metallic rail + grinding sparks particle system!
+            // Helper: Tracked Sawblade mounted on a grounded metallic rail + grinding sparks particle system!
             System.Action<float, float, Vector3, float, float> createSawblade = (x, y, moveOffset, speed, phase) =>
             {
-                // Visible mechanical rail behind the sawblade's exact travel line
+                // Visible mechanical rail anchored firmly into the floor below (or down to cavern base over chasms — ZERO floating rails!)
                 if (sawRailSpr != null && moveOffset.sqrMagnitude > 0.1f)
                 {
                     GameObject rail = new GameObject("SawbladeTrackRail");
                     rail.transform.SetParent(hazardsParent.transform);
-                    Vector3 mid = new Vector3(x, y, 0f) + moveOffset * 0.5f;
-                    rail.transform.position = mid;
-                    float angle = Mathf.Atan2(moveOffset.y, moveOffset.x) * Mathf.Rad2Deg;
-                    rail.transform.rotation = Quaternion.Euler(0f, 0f, angle);
                     SpriteRenderer rsr = rail.AddComponent<SpriteRenderer>();
                     rsr.sprite = sawRailSpr;
                     rsr.drawMode = SpriteDrawMode.Tiled;
-                    rsr.size = new Vector2(moveOffset.magnitude + 0.6f, 0.38f);
                     rsr.sortingOrder = -1;
+
+                    if (Mathf.Abs(moveOffset.y) > 0.1f && Mathf.Abs(moveOffset.x) < 0.1f)
+                    {
+                        float railTopY = Mathf.Max(y, y + moveOffset.y) + 0.30f;
+                        float railBottomY = -9.5f;
+                        foreach (var sw in platformSweeps)
+                        {
+                            if (sw.IsMoving) continue;
+                            if (x >= sw.Bounds.xMin - 0.15f && x <= sw.Bounds.xMax + 0.15f && sw.Bounds.yMax <= y + 0.65f)
+                            {
+                                if (sw.Bounds.yMax - 0.18f > railBottomY)
+                                    railBottomY = sw.Bounds.yMax - 0.18f;
+                            }
+                        }
+                        float railLen = Mathf.Max(moveOffset.magnitude + 0.6f, railTopY - railBottomY);
+                        rail.transform.position = new Vector3(x, (railTopY + railBottomY) * 0.5f, 0f);
+                        rail.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                        rsr.size = new Vector2(railLen, 0.38f);
+                    }
+                    else
+                    {
+                        Vector3 mid = new Vector3(x, y, 0f) + moveOffset * 0.5f;
+                        rail.transform.position = mid;
+                        float angle = Mathf.Atan2(moveOffset.y, moveOffset.x) * Mathf.Rad2Deg;
+                        rail.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                        rsr.size = new Vector2(moveOffset.magnitude + 0.6f, 0.38f);
+                    }
                 }
 
                 GameObject saw = new GameObject("SawbladeTrap");
@@ -753,12 +775,13 @@ public static class LevelBuilder
                 cpSo.ApplyModifiedProperties();
             };
 
-            // Helper: Tutorial Signpost with Lantern firmly planted into the ground (optionally without physical lantern on crumbling ledges)
+            // Helper: Tutorial Signpost with Lantern firmly planted INTO the ground floor (ZERO floating lamps!)
             System.Action<float, float, string, string, bool, float> createTutorial = (x, surfaceTopY, title, body, placeLantern, sink) =>
             {
                 if (placeLantern)
                 {
-                    createGroundedProp(x, surfaceTopY, lanternSpr, 0.90f, sink);
+                    float firmSink = Mathf.Max(sink + 0.05f, 0.16f);
+                    createGroundedProp(x, surfaceTopY, lanternSpr, 0.90f, firmSink);
                 }
                 GameObject tut = new GameObject($"Tutorial_{title}");
                 tut.transform.SetParent(tutorialsParent.transform);
@@ -817,6 +840,19 @@ public static class LevelBuilder
             createTiledPlatform(53.5f, 2.8f, 3.8f, 1.0f, floatingLedge, "SpikeBypass1_Crumble", true); // X=[51.6 .. 55.4]
             createSawblade(58.8f, 1.4f, new Vector3(0f, 2.5f, 0f), 2.1f, 0f);
             createTiledPlatform(63.8f, 3.4f, 3.8f, 1.0f, floatingLedge, "SpikeBypass2", false);        // X=[61.9 .. 65.7]
+            // Twin grounded stone support columns anchoring static SpikeBypass2 down onto TrenchRight (topY=0.0)
+            foreach (float colSign in new[] { -1f, 1f })
+            {
+                GameObject sbCol = new GameObject("SpikeBypass2_SupportPillar");
+                sbCol.transform.SetParent(foundationsParent.transform);
+                sbCol.transform.position = new Vector3(63.8f + colSign * 1.15f, 1.25f, 0f);
+                SpriteRenderer cs = sbCol.AddComponent<SpriteRenderer>();
+                cs.sprite = foundationSprite;
+                cs.drawMode = SpriteDrawMode.Tiled;
+                cs.size = new Vector2(0.70f, 2.70f);
+                cs.sortingOrder = -2;
+                cs.color = new Color(0.76f, 0.82f, 0.90f, 1f);
+            }
             createCrystal(53.5f, 3.9f);
             createCrystal(63.8f, 4.5f);
 
@@ -854,6 +890,7 @@ public static class LevelBuilder
             // SECTION 6 (X: 126 to 150): Animated Buzz Sentries, Vertical Lift, Crumbling Ledge & High-Clearance Ceiling Stalactites
             createCavernCeiling(139.5f, 10.2f, 22.0f, "CavernCeiling_Sec6");
             createTiledPlatform(128.4f, 2.6f, 4.2f, 1.0f, floatingLedge, "SentryLedge1", false); // X=[126.3 .. 130.5]
+            createFoundation(128.4f, 1.72f, 3.2f, false); // Grounded stone support pier anchoring SentryLedge1 to cavern floor!
             createTutorial(127.6f, 2.6f, "AERIAL SENTRIES & STALACTITES", "Watch the ceiling for dripping Acid Stalactites, and watch out for crumbling ledges!", true, 0.10f);
             createSentry(133.0f, 4.3f, 1.6f, 0.9f);
             createCrystal(133.0f, 5.5f);

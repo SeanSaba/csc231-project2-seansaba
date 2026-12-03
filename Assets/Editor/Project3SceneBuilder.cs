@@ -655,13 +655,36 @@ public static class Project3SceneBuilder
             {
                 GameObject rail = new GameObject("SawbladeTrackRail");
                 rail.transform.SetParent(hazardsParent.transform);
-                rail.transform.position = new Vector3(x, y, 0f) + moveOffset * 0.5f;
-                rail.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(moveOffset.y, moveOffset.x) * Mathf.Rad2Deg);
                 SpriteRenderer rsr = rail.AddComponent<SpriteRenderer>();
                 rsr.sprite = sawRailSpr;
                 rsr.drawMode = SpriteDrawMode.Tiled;
-                rsr.size = new Vector2(moveOffset.magnitude + 0.6f, 0.38f);
                 rsr.sortingOrder = -1;
+
+                if (Mathf.Abs(moveOffset.y) > 0.1f && Mathf.Abs(moveOffset.x) < 0.1f)
+                {
+                    // Anchor vertical sawblade rail firmly into the platform directly below, or down to cavern floor (-9.5) over chasms!
+                    float railTopY = Mathf.Max(y, y + moveOffset.y) + 0.30f;
+                    float railBottomY = -9.5f;
+                    foreach (var sw in platformSweeps)
+                    {
+                        if (sw.IsMoving) continue;
+                        if (x >= sw.Bounds.xMin - 0.15f && x <= sw.Bounds.xMax + 0.15f && sw.Bounds.yMax <= y + 0.65f)
+                        {
+                            if (sw.Bounds.yMax - 0.18f > railBottomY)
+                                railBottomY = sw.Bounds.yMax - 0.18f;
+                        }
+                    }
+                    float railLen = Mathf.Max(moveOffset.magnitude + 0.6f, railTopY - railBottomY);
+                    rail.transform.position = new Vector3(x, (railTopY + railBottomY) * 0.5f, 0f);
+                    rail.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                    rsr.size = new Vector2(railLen, 0.38f);
+                }
+                else
+                {
+                    rail.transform.position = new Vector3(x, y, 0f) + moveOffset * 0.5f;
+                    rail.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(moveOffset.y, moveOffset.x) * Mathf.Rad2Deg);
+                    rsr.size = new Vector2(moveOffset.magnitude + 0.6f, 0.38f);
+                }
             }
 
             GameObject saw = new GameObject("SawbladeTrap");
@@ -819,10 +842,14 @@ public static class Project3SceneBuilder
 
         System.Action<float, float, string, string> createTutorial = (x, surfaceTopY, title, body) =>
         {
+            // Prop_LanternSign.png is 96x128 @ PPU 100 with visible base bottom at 0.62 below center.
+            // Plant lamp firmly INTO the stone floor (sink 0.08u behind sortingOrder 2 deck) — ZERO floating lamps!
+            float lampScale = 0.88f;
+            float lampCenterY = surfaceTopY + (0.62f * lampScale) - 0.08f;
             GameObject sign = new GameObject($"TutorialSign_{title}");
             sign.transform.SetParent(tutorialsParent.transform);
-            sign.transform.position = new Vector3(x, surfaceTopY + 0.64f, 0f);
-            sign.transform.localScale = new Vector3(0.72f, 0.72f, 1f);
+            sign.transform.position = new Vector3(x, lampCenterY, 0f);
+            sign.transform.localScale = new Vector3(lampScale, lampScale, 1f);
             SpriteRenderer sr = sign.AddComponent<SpriteRenderer>();
             sr.sprite = lanternSpr;
             sr.sortingOrder = 1;
@@ -879,7 +906,7 @@ public static class Project3SceneBuilder
             if (juggernautFrames == null || juggernautFrames[0] == null) return;
             GameObject obj = new GameObject("RiftJuggernaut");
             obj.transform.SetParent(enemiesParent.transform);
-            obj.transform.position = new Vector3(x, surfaceTopY + 1.18f, 0f);
+            obj.transform.position = new Vector3(x, surfaceTopY + 1.14f, 0f);
             obj.transform.localScale = new Vector3(0.96f, 0.96f, 1f);
             SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = juggernautFrames[0];
@@ -1254,6 +1281,7 @@ public static class Project3SceneBuilder
                 "Strong cavern gales push Kip! Use your Double Air Dash [2x SHIFT] to punch straight through headwinds!");
 
             createTiledPlatform(34.0f, 1.2f, 4.5f, 1.0f, floatingLedge, "L2_WindStepping1", false);  // X=[31.75..36.25]
+            createFoundation(34.0f, 0.32f, 3.2f, false); // Grounded masonry support pier!
             createCrystal(34.0f, 2.6f);
             createTiledPlatform(41.5f, 1.8f, 4.5f, 1.0f, floatingLedge, "L2_WindStepping2", true);   // X=[39.25..43.75]
             createCrystal(41.5f, 3.2f);
@@ -1318,6 +1346,7 @@ public static class Project3SceneBuilder
             createCrystal(181.0f, 6.3f);
             createSentry(186.0f, 7.6f, 2.0f, 0.7f);
             createTiledPlatform(189.0f, 5.0f, 4.0f, 1.0f, floatingLedge, "L2_StormLedge2", false);  // X=[187..191]
+            createFoundation(189.0f, 4.12f, 2.8f, false); // Grounded masonry support pier!
             createCrystal(189.0f, 6.4f);
 
             createStonePlatform(205.0f, 4.6f, 16, "L2_ZombieRift2Deck", true, true);          // X=[195.4 .. 214.6]
@@ -1385,6 +1414,7 @@ public static class Project3SceneBuilder
             createCrystal(45.5f, 5.8f);
             createWraith(51.0f, 7.6f, 4.5f, 2.2f);                                            // Spectral Abyssal Wraith!
             createTiledPlatform(53.5f, 4.8f, 4.2f, 1.0f, floatingLedge, "L3_WindLedge2", false);
+            createFoundation(53.5f, 3.92f, 3.0f, false); // Grounded volcanic masonry support pier!
             createCrystal(53.5f, 6.4f);
 
             // Magma-Acid River WITH Solid Obsidian Basin Floor Underneath (ZERO floating lava!)
@@ -1451,6 +1481,7 @@ public static class Project3SceneBuilder
             createCrystal(220.0f, 6.4f);
             createSawblade(225.5f, 5.6f, new Vector3(0f, 2.8f, 0f), 3.0f, 0.2f);
             createTiledPlatform(231.0f, 5.2f, 4.0f, 1.0f, floatingLedge, "L3_StormTile2", false);
+            createFoundation(231.0f, 4.32f, 2.8f, false); // Grounded volcanic masonry support pier!
             createCrystal(231.0f, 6.8f);
 
             createStonePlatform(248.0f, 4.8f, 16, "L3_ZombieRift2Deck", true, true);          // X=[238.4 .. 257.6]
@@ -1474,7 +1505,7 @@ public static class Project3SceneBuilder
             createCrystal(293.0f, 8.2f);
 
             createStonePlatform(312.5f, 4.8f, 18, "L3_ObsidianHall2", true, true);            // X=[301.7 .. 323.3]
-            createCavernCeiling(313.5f, 11.8f, 14.0f, "L3_Ceiling2");
+            createCavernCeiling(313.5f, 11.8f, 16.0f, "L3_Ceiling2");
             createJuggernaut(305.5f, 4.8f, 3.2f);                                             // Heavy Armored Rift Juggernaut!
             createPopUpSpikes(309.5f, 4.8f, 2.0f, true, 0f);
             createSawblade(313.5f, 5.4f, new Vector3(0f, 2.6f, 0f), 3.1f, 0.2f);
@@ -1667,12 +1698,14 @@ public static class Project3SceneBuilder
         (string file, Vector3 pos)[] shots = (levelNum == 2)
             ? new[]
             {
+                ("Screenshots/shot_L2_spawn_lamps.png", new Vector3(3.0f, 2.2f, -10f)),
                 ("Screenshots/shot_L2_wind_gales.png", new Vector3(38.0f, 2.8f, -10f)),
                 ("Screenshots/shot_L2_zombie_rift_chamber.png", new Vector3(99.0f, -20.2f, -10f)),
                 ("Screenshots/shot_L2_storm_boss.png", new Vector3(bossArenaCenterX + 5.5f, arenaY + 2.0f, -10f))
             }
             : new[]
             {
+                ("Screenshots/shot_L3_spawn_lamps.png", new Vector3(3.0f, 2.2f, -10f)),
                 ("Screenshots/shot_L3_flight_chasm.png", new Vector3(158.0f, 7.6f, -10f)),
                 ("Screenshots/shot_L3_zombie_rift_chamber.png", new Vector3(116.5f, -20.2f, -10f)),
                 ("Screenshots/shot_L3_omega_boss.png", new Vector3(bossArenaCenterX + 5.5f, arenaY + 2.2f, -10f))
