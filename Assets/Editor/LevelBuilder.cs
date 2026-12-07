@@ -1459,7 +1459,9 @@ public static class LevelBuilder
                 bool isParticle = path.Contains("/Particles/") || path.Contains("\\Particles\\");
                 bool isUI = path.Contains("/UI/") || path.Contains("\\UI\\");
                 bool isAcid = path.Contains("AcidPool_Frame");
-                bool isTiled = isAcid || path.Contains("Foundation_") || path.Contains("FloatingLedge") || path.Contains("L3_Platform_Mid") || path.Contains("L2_Platform_Mid");
+                bool isTiled = isAcid || path.Contains("Foundation_") || path.Contains("FloatingLedge") || path.Contains("L3_Platform_Mid") || path.Contains("L2_Platform_Mid")
+                    || path.Contains("RiftDeck") || path.Contains("SawbladeRail") || path.Contains("SpikeFloorSlot")
+                    || path.Contains("CrystalSpikes") || path.Contains("FireSpikes") || path.Contains("TeslaSpikes") || path.Contains("MetalConduit");
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spritePixelsPerUnit = 100;
                 importer.maxTextureSize = 2048;

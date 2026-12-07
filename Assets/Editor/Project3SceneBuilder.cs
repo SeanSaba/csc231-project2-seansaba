@@ -371,7 +371,12 @@ public static class Project3SceneBuilder
         Sprite mossRight = AssetDatabase.LoadAssetAtPath<Sprite>(
             isL3 ? "Assets/Sprites/Environment/L3_Platform_Right.png" : "Assets/Sprites/Environment/L2_Platform_Right.png")
             ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_Moss_Right.png");
-        Sprite metalConduit = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_MetalConduit.png");
+        // 100% Themed Level 2 (Crystal) & Level 3 (Volcanic Fire) decks & moving slabs — ZERO Level 1 machines!
+        Sprite movingPlatformSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Platform_Moving.png" : "Assets/Sprites/Environment/L2_Platform_Moving.png");
+        Sprite metalConduit = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Platform_RiftDeck.png" : "Assets/Sprites/Environment/L2_Platform_RiftDeck.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_MetalConduit.png");
         Sprite floatingLedge = AssetDatabase.LoadAssetAtPath<Sprite>(
             isL3 ? "Assets/Sprites/Environment/L3_Platform_Mid.png" : "Assets/Sprites/Environment/L2_FloatingLedge.png")
             ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_FloatingLedge.png");
@@ -382,31 +387,54 @@ public static class Project3SceneBuilder
         Sprite clusterSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
             isL3 ? "Assets/Sprites/Environment/L3_Prop_FireBrazier.png" : "Assets/Sprites/Environment/L2_Prop_RiftCrystal.png")
             ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_CrystalCluster.png");
-        Sprite lanternSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_LanternSign.png");
+        Sprite lanternSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireLamp.png" : "Assets/Sprites/Environment/L2_Prop_CrystalLamp.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_LanternSign.png");
 
         Sprite[] crystalFrames = LevelBuilder.LoadFrames("Assets/Sprites/Collectibles/AetherCrystal_Frame_{0}.png", 4);
-        Sprite beaconInactiveSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Collectibles/ConduitBeacon_Inactive.png");
-        Sprite beaconActiveSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Collectibles/ConduitBeacon_Active.png");
-        Sprite[] crawlerFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/ScrapCrawler_Frame_{0}.png", 4);
-        Sprite[] sentryFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/BuzzSentry_Frame_{0}.png", 4);
+        Sprite beaconInactiveSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Collectibles/L3_Beacon_Inactive.png" : "Assets/Sprites/Collectibles/L2_Beacon_Inactive.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Collectibles/ConduitBeacon_Inactive.png");
+        Sprite beaconActiveSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Collectibles/L3_Beacon_Active.png" : "Assets/Sprites/Collectibles/L2_Beacon_Active.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Collectibles/ConduitBeacon_Active.png");
+        Sprite[] crawlerFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Enemies/L3_MagmaCrawler_Frame_{0}.png" : "Assets/Sprites/Enemies/L2_CrystalCrawler_Frame_{0}.png", 4);
+        Sprite[] sentryFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Enemies/L3_FireSentry_Frame_{0}.png" : "Assets/Sprites/Enemies/L2_CrystalSentry_Frame_{0}.png", 4);
         Sprite[] zombieFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/CavernZombie_{0}.png", 4);
         Sprite[] spitterFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/VoidSpitter_{0}.png", 4);
         Sprite[] juggernautFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/RiftJuggernaut_{0}.png", 4);
         Sprite[] wraithFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/AbyssalWraith_{0}.png", 4);
         Sprite[] magmaImpFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/MagmaImp_{0}.png", 4);
         Sprite[] riftPortalFrames = LevelBuilder.LoadFrames("Assets/Sprites/Environment/RiftPortal_{0}.png", 4);
-        Sprite spikesSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/TeslaSpikes.png");
-        Sprite spikeSlotSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/SpikeFloorSlot.png");
-        Sprite sawSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/Sawblade.png");
-        Sprite sawRailSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/SawbladeRail.png");
+        Sprite spikesSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Hazards/L3_FireSpikes.png" : "Assets/Sprites/Hazards/L2_CrystalSpikes.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/TeslaSpikes.png");
+        Sprite spikeSlotSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Hazards/L3_SpikeFloorSlot.png" : "Assets/Sprites/Hazards/L2_SpikeFloorSlot.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/SpikeFloorSlot.png");
+        Sprite sawSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Hazards/L3_FireSawblade.png" : "Assets/Sprites/Hazards/L2_CrystalSawblade.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/Sawblade.png");
+        Sprite sawRailSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Hazards/L3_SawbladeRail.png" : "Assets/Sprites/Hazards/L2_SawbladeRail.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/SawbladeRail.png");
         Sprite[] acidFrames = LevelBuilder.LoadFrames("Assets/Sprites/Hazards/AcidPool_Frame_{0}.png", 6);
-        Sprite stalactiteSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/Acid_Stalactite.png");
-        Sprite[] portalFrames = LevelBuilder.LoadFrames("Assets/Sprites/Environment/CoreReactorPortal_{0}.png", 8);
+        Sprite stalactiteSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
+            isL3 ? "Assets/Sprites/Hazards/L3_FireStalactite.png" : "Assets/Sprites/Hazards/L2_CrystalStalactite.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Hazards/Acid_Stalactite.png");
+        Sprite[] portalFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Environment/L3_CoreReactorPortal_{0}.png" : "Assets/Sprites/Environment/L2_CoreReactorPortal_{0}.png", 8);
         Sprite[] orangeGemFrames = LevelBuilder.LoadFrames("Assets/Sprites/Collectibles/OrangeDoubleJumpGem_{0}.png", 4);
-        Sprite[] bossFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/FinalBoss_{0}.png", 8);
-        Sprite[] bossWalkFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/FinalBoss_Walk_{0}.png", 4);
-        Sprite[] bossAngryWalkFrames = LevelBuilder.LoadFrames("Assets/Sprites/Enemies/FinalBoss_AngryWalk_{0}.png", 4);
-        Sprite[] bossProjFrames = LevelBuilder.LoadFrames("Assets/Sprites/Hazards/BossProjectile_{0}.png", 4);
+        Sprite[] bossFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Enemies/L3_FinalBoss_{0}.png" : "Assets/Sprites/Enemies/L2_FinalBoss_{0}.png", 8);
+        Sprite[] bossWalkFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Enemies/L3_FinalBoss_Walk_{0}.png" : "Assets/Sprites/Enemies/L2_FinalBoss_Walk_{0}.png", 4);
+        Sprite[] bossAngryWalkFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Enemies/L3_FinalBoss_AngryWalk_{0}.png" : "Assets/Sprites/Enemies/L2_FinalBoss_AngryWalk_{0}.png", 4);
+        Sprite[] bossProjFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Hazards/L3_BossProjectile_{0}.png" : "Assets/Sprites/Hazards/L2_BossProjectile_{0}.png", 4);
 
         List<LevelBuilder.PlatformSweepBounds> platformSweeps = new List<LevelBuilder.PlatformSweepBounds>();
 
@@ -486,12 +514,13 @@ public static class Project3SceneBuilder
                     new Color(1f, 0.82f, 0.22f, 0.88f), Mathf.Clamp(totalW * 0.9f, 5f, 16f),
                     1.65f, 0.18f, 0.95f, sparkleMat, 4, true, -0.22f, true);
 
-                // Plant blazing Fire Braziers at the ends of major volcanic stone decks!
-                if (shroomSpr != null && totalW >= 10.0f && !name.Contains("BossArena"))
+                // Plant blazing Fire Braziers at the ends of major volcanic stone decks (skip Spawn & Rift1 left to prevent any prop/lamp overlap!)
+                if (shroomSpr != null && totalW >= 10.0f && !name.Contains("BossArena") && !name.Contains("SpawnSanctuary"))
                 {
                     float bx = totalW * 0.5f - 1.35f;
                     foreach (float sign in new[] { -1f, 1f })
                     {
+                        if (sign < 0f && name.Contains("ZombieRift1")) continue;
                         GameObject brz = new GameObject("VolcanicFireBrazier");
                         brz.transform.SetParent(propsParent.transform);
                         brz.transform.position = new Vector3(centerX + sign * bx, topY + 0.58f, 0f);
@@ -506,8 +535,8 @@ public static class Project3SceneBuilder
                     }
                 }
             }
-            // Level 2 Gale & Rift Catacombs: Glowing arcane rift crystals planted firmly into major catacomb decks!
-            else if (!isL3 && shroomSpr != null && totalW >= 11.0f && !name.Contains("BossArena"))
+            // Level 2 Gale & Rift Catacombs: Glowing arcane rift crystals planted firmly into major catacomb decks (skip Spawn & Rift1 to avoid Lamp overlap!)
+            else if (!isL3 && shroomSpr != null && totalW >= 11.0f && !name.Contains("BossArena") && !name.Contains("SpawnSanctuary") && !name.Contains("ZombieRift1"))
             {
                 GameObject cryProp = new GameObject("RiftCrystalPillar");
                 cryProp.transform.SetParent(propsParent.transform);
@@ -576,12 +605,25 @@ public static class Project3SceneBuilder
             mpGo.transform.SetParent(platformsParent.transform);
             mpGo.transform.position = new Vector3(startX, startCenterY, 0f);
             SpriteRenderer sr = mpGo.AddComponent<SpriteRenderer>();
-            sr.sprite = metalConduit;
-            sr.drawMode = SpriteDrawMode.Tiled;
-            sr.size = new Vector2(w, h);
+            if (movingPlatformSpr != null)
+            {
+                // Bespoke sculpted Level 2 Crystal Slab / Level 3 Volcanic Fire Slab (300x100 @ PPU 100 = 3.0 x 1.0)!
+                sr.sprite = movingPlatformSpr;
+                sr.drawMode = SpriteDrawMode.Simple;
+                mpGo.transform.localScale = new Vector3(w / 3.0f, h, 1f);
+                BoxCollider2D col = mpGo.AddComponent<BoxCollider2D>();
+                col.size = new Vector2(3.0f, 0.58f);
+                col.offset = new Vector2(0f, 0.21f);
+            }
+            else
+            {
+                sr.sprite = metalConduit;
+                sr.drawMode = SpriteDrawMode.Tiled;
+                sr.size = new Vector2(w, h);
+                BoxCollider2D col = mpGo.AddComponent<BoxCollider2D>();
+                col.size = new Vector2(w, h);
+            }
             sr.sortingOrder = 2;
-            BoxCollider2D col = mpGo.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(w, h);
 
             MovingPlatform mp = mpGo.AddComponent<MovingPlatform>();
             SerializedObject mpSo = new SerializedObject(mp);
@@ -591,8 +633,8 @@ public static class Project3SceneBuilder
             mpSo.ApplyModifiedProperties();
 
             LevelBuilder.CreateThrusterParticles(mpGo.transform, "ConduitThrusters",
-                new Vector3(0f, -0.45f, 0f), w * 0.55f,
-                isL3 ? new Color(1f, 0.45f, 0.20f, 0.85f) : new Color(0.22f, 0.95f, 1f, 0.85f), sparkleMat, 1);
+                new Vector3(0f, -0.45f, 0f), w * 0.50f,
+                isL3 ? new Color(1f, 0.45f, 0.14f, 0.90f) : new Color(0.68f, 0.36f, 1f, 0.90f), sparkleMat, 1);
 
             float minX = Mathf.Min(startX, startX + moveOffset.x) - w * 0.5f;
             float maxX = Mathf.Max(startX, startX + moveOffset.x) + w * 0.5f;
@@ -721,7 +763,7 @@ public static class Project3SceneBuilder
             sr.drawMode = SpriteDrawMode.Tiled;
             sr.size = new Vector2(width, poolH);
             sr.sortingOrder = 1;
-            if (isL3) sr.color = new Color(1f, 0.52f, 0.36f, 1f); // Magma-acid hue for Level 3!
+            sr.color = isL3 ? new Color(1f, 0.46f, 0.22f, 1f) : new Color(0.72f, 0.48f, 1f, 1f); // Magma pool (L3) or Crystal Rift energy pool (L2)!
             addFrameAnimator(pool, sr, acidFrames, 7.5f, false, false, false);
 
             BoxCollider2D col = pool.AddComponent<BoxCollider2D>();
@@ -733,7 +775,7 @@ public static class Project3SceneBuilder
             hSo.FindProperty("isLiquidHazard").boolValue = true;
             hSo.ApplyModifiedProperties();
 
-            Color bubbleCol = isL3 ? new Color(1f, 0.45f, 0.15f, 0.92f) : new Color(0.20f, 1f, 0.88f, 0.92f);
+            Color bubbleCol = isL3 ? new Color(1f, 0.45f, 0.15f, 0.92f) : new Color(0.68f, 0.35f, 1f, 0.92f);
             LevelBuilder.CreateAmbientParticles(pool.transform, "AcidBubbles", new Vector3(0f, 0.36f, 0f), new Vector3(width * 0.86f, 0.22f, 0.1f),
                 bubbleCol, 14f, 1.15f, 0.22f, 1.15f, sparkleMat, 4, true, -0.25f, true);
         };
@@ -984,7 +1026,7 @@ public static class Project3SceneBuilder
             sr.drawMode = SpriteDrawMode.Tiled;
             sr.size = new Vector2(2.2f, 0.36f);
             sr.sortingOrder = 4;
-            sr.color = new Color(0.25f, 1f, 0.92f, 1f);
+            sr.color = isL3 ? new Color(1f, 0.62f, 0.22f, 1f) : new Color(0.75f, 0.45f, 1f, 1f);
             BoxCollider2D col = pad.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
             col.size = new Vector2(2.1f, 0.55f);
@@ -994,7 +1036,7 @@ public static class Project3SceneBuilder
             so.FindProperty("padRenderer").objectReferenceValue = sr;
             so.ApplyModifiedProperties();
             LevelBuilder.CreateAmbientParticles(pad.transform, "PadLiftSparks", new Vector3(0f, 0.22f, 0f), new Vector3(1.8f, 0.25f, 0.1f),
-                new Color(0.25f, 1f, 0.95f, 0.85f), 10f, 0.7f, 0.18f, 1.6f, sparkleMat, 5, true, -0.45f, false);
+                isL3 ? new Color(1f, 0.62f, 0.18f, 0.90f) : new Color(0.65f, 0.45f, 1f, 0.90f), 10f, 0.7f, 0.18f, 1.6f, sparkleMat, 5, true, -0.45f, false);
         };
 
         // NEW PROJECT 3 HELPER: Wind Gale Zone with Directional Visible Wind Streaks!
@@ -1081,11 +1123,11 @@ public static class Project3SceneBuilder
             chFloor.transform.SetParent(encRoot.transform);
             chFloor.transform.position = new Vector3(chCenterX, chFloorY - 0.6f, 0f);
             SpriteRenderer flSr = chFloor.AddComponent<SpriteRenderer>();
-            flSr.sprite = metalConduit;
+            flSr.sprite = mossMid;
             flSr.drawMode = SpriteDrawMode.Tiled;
             flSr.size = new Vector2(chHalfW * 2f + 2f, 1.2f);
             flSr.sortingOrder = 2;
-            flSr.color = new Color(0.78f, 0.58f, 0.98f, 1f);
+            flSr.color = stoneTint;
             BoxCollider2D flCol = chFloor.AddComponent<BoxCollider2D>();
             flCol.size = new Vector2(chHalfW * 2f + 2f, 1.2f);
 
@@ -1097,7 +1139,7 @@ public static class Project3SceneBuilder
             clSr.drawMode = SpriteDrawMode.Tiled;
             clSr.size = new Vector2(chHalfW * 2f + 4f, 2.8f);
             clSr.sortingOrder = 2;
-            clSr.color = new Color(0.48f, 0.28f, 0.65f, 1f);
+            clSr.color = isL3 ? new Color(0.85f, 0.58f, 0.50f, 1f) : new Color(0.62f, 0.45f, 0.85f, 1f);
             BoxCollider2D clCol = chCeil.AddComponent<BoxCollider2D>();
             clCol.size = new Vector2(chHalfW * 2f + 4f, 2.8f);
 
@@ -1111,7 +1153,7 @@ public static class Project3SceneBuilder
                 wsr.drawMode = SpriteDrawMode.Tiled;
                 wsr.size = new Vector2(1.6f, 14.5f);
                 wsr.sortingOrder = 3;
-                wsr.color = new Color(0.52f, 0.32f, 0.70f, 1f);
+                wsr.color = isL3 ? new Color(0.88f, 0.62f, 0.52f, 1f) : new Color(0.65f, 0.48f, 0.88f, 1f);
                 BoxCollider2D wCol = wall.AddComponent<BoxCollider2D>();
                 wCol.size = new Vector2(1.6f, 14.5f);
             }
@@ -1127,11 +1169,11 @@ public static class Project3SceneBuilder
                 deck.transform.SetParent(encRoot.transform);
                 deck.transform.position = new Vector3(fx, topY - deckH * 0.5f, 0f);
                 SpriteRenderer lsr = deck.AddComponent<SpriteRenderer>();
-                lsr.sprite = metalConduit;
+                lsr.sprite = isL3 ? mossMid : floatingLedge;
                 lsr.drawMode = SpriteDrawMode.Tiled;
                 lsr.size = new Vector2(width, deckH);
                 lsr.sortingOrder = 2;
-                lsr.color = new Color(0.84f, 0.68f, 1f, 1f);
+                lsr.color = stoneTint;
                 BoxCollider2D lCol = deck.AddComponent<BoxCollider2D>();
                 lCol.size = new Vector2(width, deckH);
 
@@ -1293,12 +1335,12 @@ public static class Project3SceneBuilder
             createWindZone(60.5f, 3.5f, 4.5f, 7.5f, new Vector2(2.0f, 18.0f), "WindZone_Updraft1");
             createCrystal(60.5f, 5.2f);
 
-            // High Ledge reached via Updraft + Sawblade + Void Spitter!
+            // High Ledge reached via Updraft + Crystal Sawblade + Void Spitter (zero overlap between crystal & sawblade!)
             createStonePlatform(70.0f, 4.6f, 11, "L2_HighWindBridge", true, true);            // X=[63.4 .. 76.6]
             createSawblade(68.0f, 5.2f, new Vector3(0f, 2.4f, 0f), 2.4f, 0f);
-            createCrystal(68.0f, 6.6f);
+            createCrystal(70.4f, 6.2f);
             createSpitter(73.4f, 4.6f, 2.0f, 2.7f);                                           // Ranged Void Spitter!
-            createCrystal(73.2f, 5.8f);
+            createCrystal(73.2f, 6.2f);
 
             // SECTION 3 (X: 78 .. 114): CHECKPOINT #1 + ZOMBIE RIFT PORTAL #1!
             createStonePlatform(84.5f, 3.8f, 10, "L2_Checkpoint1Deck", true, false);          // X=[78.5 .. 90.5]
@@ -1318,7 +1360,7 @@ public static class Project3SceneBuilder
 
             createStonePlatform(128.0f, 3.6f, 10, "L2_AcidRimL", true, false);                // X=[122.0 .. 134.0]
             createPopUpSpikes(126.0f, 3.6f, 2.2f, false, 0f);
-            createCrystal(126.0f, 5.1f);
+            createCrystal(126.0f, 5.5f);
             // Solid stone Acid Pit Basin floor right underneath the Acid Pool (ZERO floating acid!)
             createStonePlatform(137.2f, 2.35f, 6, "L2_AcidPitBasinFloor", true, false);       // X=[133.6 .. 140.8]
             createAcidPool(137.2f, 3.6f, 6.5f);                                               // Trench [134.0 .. 140.4]
@@ -1375,7 +1417,7 @@ public static class Project3SceneBuilder
             createSentry(261.5f, 7.6f, 2.2f, 0.8f);
             createStalactite(261.5f, 11.4f);
             createPopUpSpikes(264.5f, 4.4f, 2.0f, false, 0.2f);
-            createCrystal(265.2f, 5.8f); // Final L2 Crystal (#27)!
+            createCrystal(264.8f, 6.25f); // Final L2 Crystal (#27) — clear above spike tips!
 
             bossSanctuaryX = 276.0f;
             bossArenaCenterX = 297.5f; // BossArenaBlock spans [283.1 .. 311.9]
@@ -1405,8 +1447,8 @@ public static class Project3SceneBuilder
 
             createStonePlatform(32.5f, 3.8f, 10, "L3_SkyLanding1", true, false);              // X=[26.5 .. 38.5]
             createMagmaImp(32.5f, 3.8f, 3.2f);                                                // Leaping Volcanic Magma Imp!
-            createCrystal(32.5f, 5.2f);
-            createCrystal(36.8f, 5.2f);
+            createCrystal(31.2f, 5.5f);
+            createCrystal(35.0f, 5.5f);
 
             // SECTION 2 (X: 40 .. 94): Heavy Gale Storm Tower + Sawblade Shaft + Grounded Magma-Acid River!
             createWindZone(48.0f, 5.2f, 14.0f, 7.5f, new Vector2(-17.5f, 0f), "L3_WindStorm1");
@@ -1513,8 +1555,8 @@ public static class Project3SceneBuilder
             createSentry(318.0f, 8.2f, 2.2f, 0.8f);
             createStalactite(316.0f, 11.8f);
             createStalactite(320.2f, 11.8f);
-            createPopUpSpikes(321.2f, 4.8f, 1.8f, false, 0.3f);
-            createCrystal(321.2f, 6.4f); // Final L3 Crystal (#32)!
+            createPopUpSpikes(319.2f, 4.8f, 1.8f, false, 0.3f);
+            createCrystal(319.2f, 6.7f); // Final L3 Crystal (#32) — clear of right-end Fire Brazier!
 
             bossSanctuaryX = 332.0f;
             bossArenaCenterX = 354.5f; // BossArenaBlock spans [340.1 .. 368.9]
@@ -1608,7 +1650,8 @@ public static class Project3SceneBuilder
         SpriteRenderer bossSr = bossObj.AddComponent<SpriteRenderer>();
         bossSr.sprite = bossFrames[0];
         bossSr.sortingOrder = 7;
-        bossSr.color = isL3 ? new Color(1f, 0.76f, 0.72f, 1f) : new Color(0.84f, 0.82f, 1f, 1f);
+        // True full-vibrancy Crystal Overseer (L2) and Volcanic Fire Titan (L3) pixel art!
+        bossSr.color = Color.white;
 
         BoxCollider2D bossCol = bossObj.AddComponent<BoxCollider2D>();
         bossCol.isTrigger = true;

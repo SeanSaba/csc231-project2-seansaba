@@ -1,0 +1,405 @@
+fileFormatVersion: 2
+guid: dbd94ea28361cbc4095c42645ffd257f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5354636309042751060
+    second: L2_CrystalSentry_Frame_0_0
+  - first:
+      213: -4554697043199956262
+    second: L2_CrystalSentry_Frame_0_1
+  - first:
+      213: -5768091431534313363
+    second: L2_CrystalSentry_Frame_0_2
+  - first:
+      213: 4108611059598388454
+    second: L2_CrystalSentry_Frame_0_3
+  - first:
+      213: 7747607189337081788
+    second: L2_CrystalSentry_Frame_0_4
+  - first:
+      213: 4920035492459998696
+    second: L2_CrystalSentry_Frame_0_5
+  - first:
+      213: -2018544230687536069
+    second: L2_CrystalSentry_Frame_0_6
+  - first:
+      213: 6586274575306820741
+    second: L2_CrystalSentry_Frame_0_7
+  - first:
+      213: 5778115696411397239
+    second: L2_CrystalSentry_Frame_0_8
+  - first:
+      213: -6416001017273658632
+    second: L2_CrystalSentry_Frame_0_9
+  - first:
+      213: -3913971889105640454
+    second: L2_CrystalSentry_Frame_0_10
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_0
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 82
+        width: 22
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 456e6ed5a5d7f4a40800000000000000
+      internalID: 5354636309042751060
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_1
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 104
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ada6b88cb277ac0c0800000000000000
+      internalID: -4554697043199956262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_2
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 104
+        width: 17
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d604c67576f93ffa0800000000000000
+      internalID: -5768091431534313363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_3
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 82
+        width: 34
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ec6a978df7b40930800000000000000
+      internalID: 4108611059598388454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_4
+      rect:
+        serializedVersion: 2
+        x: 7
+        y: 61
+        width: 29
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb703bba0b7058b60800000000000000
+      internalID: 7747607189337081788
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_5
+      rect:
+        serializedVersion: 2
+        x: 39
+        y: 39
+        width: 61
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ed6462863a774440800000000000000
+      internalID: 4920035492459998696
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_6
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 61
+        width: 29
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3c847687b0bcf3e0800000000000000
+      internalID: -2018544230687536069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_7
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 21
+        width: 37
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58c8956a4d5276b50800000000000000
+      internalID: 6586274575306820741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_8
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 5
+        width: 18
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77cc5b3bc9dff2050800000000000000
+      internalID: 5778115696411397239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_9
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 24
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f2dbd67119c5f6a0800000000000000
+      internalID: -6416001017273658632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: L2_CrystalSentry_Frame_0_10
+      rect:
+        serializedVersion: 2
+        x: 98
+        y: 29
+        width: 20
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af36ef0dd47cea9c0800000000000000
+      internalID: -3913971889105640454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      L2_CrystalSentry_Frame_0_0: 5354636309042751060
+      L2_CrystalSentry_Frame_0_1: -4554697043199956262
+      L2_CrystalSentry_Frame_0_10: -3913971889105640454
+      L2_CrystalSentry_Frame_0_2: -5768091431534313363
+      L2_CrystalSentry_Frame_0_3: 4108611059598388454
+      L2_CrystalSentry_Frame_0_4: 7747607189337081788
+      L2_CrystalSentry_Frame_0_5: 4920035492459998696
+      L2_CrystalSentry_Frame_0_6: -2018544230687536069
+      L2_CrystalSentry_Frame_0_7: 6586274575306820741
+      L2_CrystalSentry_Frame_0_8: 5778115696411397239
+      L2_CrystalSentry_Frame_0_9: -6416001017273658632
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
