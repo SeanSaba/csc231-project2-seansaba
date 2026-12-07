@@ -69,9 +69,23 @@ public class LivePlaytestBot : MonoBehaviour
             // Dismiss Title Overlay so we can inspect the live World Map with Kip standing on top of Level 1!
             GameObject title = GameObject.Find("TitleOverlay");
             if (title != null) title.SetActive(false);
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return new WaitForSecondsRealtime(0.5f);
             yield return StartCoroutine(CaptureLiveShot("live_01_worldmap.png"));
             Log("PASS: WorldMap rendered with Kip standing cleanly on Level 1 node.");
+
+            // Briefly show Grand Finale overlay to visually verify BACK + RESTART FROM LEVEL 1 + QUIT GAME buttons!
+            var canvas = GameObject.Find("WorldMapCanvas");
+            if (canvas != null)
+            {
+                Transform finaleT = canvas.transform.Find("GrandFinaleOverlay");
+                if (finaleT != null)
+                {
+                    finaleT.gameObject.SetActive(true);
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    yield return StartCoroutine(CaptureLiveShot("live_01b_victory_screen.png"));
+                    finaleT.gameObject.SetActive(false);
+                }
+            }
 
             GameManager.SkipTitleOnNextLoad = true;
             SceneManager.LoadScene("Level2");
@@ -104,6 +118,14 @@ public class LivePlaytestBot : MonoBehaviour
             float yAfterUpdraft = player.transform.position.y;
             Log($"CHECK WindZone Updraft lift: startY=2.2 -> after 0.55s y={yAfterUpdraft:F2} (lifted up={yAfterUpdraft > 3.5f})");
             yield return StartCoroutine(CaptureLiveShot("live_02_L2_wind_and_spitter.png"));
+
+            // 2b. Verify Level 2 Pop-Up Spikes erupting cleanly (ZERO floating grey bars!) + L2 Mandatory Rift Barriers!
+            int l2Barriers = FindObjectsByType<RiftBarrierGuard>(FindObjectsSortMode.None).Length;
+            Log($"CHECK L2 Mandatory RiftPassBarriers active: count={l2Barriers} (expected 2)");
+            player.transform.position = new Vector3(48.8f, 2.6f, 0f); // Stand just left of PopUpSpikes at 50.5 on L2_UpdraftDeck
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+            yield return new WaitForSeconds(0.50f);
+            yield return StartCoroutine(CaptureLiveShot("live_02b_L2_spikes_erupted.png"));
 
             // 3. Enter Zombie Rift Portal #1 (X=99.0, Y=4.8) — verify ZERO pre-spawned enemies -> dynamic mixed wave + ZOMBIES ARE COMING banner + Blaster 3-hit damage!
             int preCount = FindObjectsByType<ZombieEnemy>(FindObjectsSortMode.None).Length;
@@ -155,11 +177,34 @@ public class LivePlaytestBot : MonoBehaviour
             var player = GameObject.FindGameObjectWithTag("Player");
             var pc = player != null ? player.GetComponent<PlayerController>() : null;
 
-            // 1. Live Level 3 Volcanic Citadel with Magma Imp, Lava-Cracked Ground, Braziers & Falling Background Fire-Rocks!
+            // 1. Live Level 3 Volcanic Citadel with Magma Imp patrol verification (confirm NOT stuck at edge when Kip is to the left!)
+            MagmaImpEnemy testImp = FindAnyObjectByType<MagmaImpEnemy>();
+            if (testImp != null)
+            {
+                player.transform.position = new Vector3(19.0f, 5.2f, 0f); // Stand outside L3_SkyLanding1 (patrol ~29.3..35.7)
+                float impX0 = testImp.transform.position.x;
+                float minImpX = impX0, maxImpX = impX0;
+                for (int k = 0; k < 14; k++)
+                {
+                    yield return new WaitForSeconds(0.12f);
+                    if (testImp != null)
+                    {
+                        float cx = testImp.transform.position.x;
+                        if (cx < minImpX) minImpX = cx;
+                        if (cx > maxImpX) maxImpX = cx;
+                    }
+                }
+                Log($"CHECK MagmaImp Patrol Span (Kip outside platform): span={maxImpX - minImpX:F2}u (min={minImpX:F2}, max={maxImpX:F2}, movingFreely={(maxImpX - minImpX) > 1.2f})");
+            }
+
             // Place Kip safely on solid ground at X=29.2 (L3_SkyLanding1 spans 26.5..38.5, topY=3.8)!
             player.transform.position = new Vector3(29.2f, 4.9f, 0f);
-            yield return new WaitForSeconds(0.95f);
+            yield return new WaitForSeconds(0.75f);
             yield return StartCoroutine(CaptureLiveShot("live_06_L3_volcanic_imp_and_firerocks.png"));
+
+            // Verify RiftPassBarrier exists on Entry Rift Portals!
+            int barrierCount = FindObjectsByType<RiftBarrierGuard>(FindObjectsSortMode.None).Length;
+            Log($"CHECK L3 Mandatory RiftPassBarriers active: count={barrierCount} (expected 2)");
 
             // 2. Live Level 3 Rift Arena with mixed volcanic horde (Zombies, Spitters, Juggernaut, Wraith, Magma Imp) + Bounce Pads!
             player.transform.position = new Vector3(116.5f, 5.4f, 0f);

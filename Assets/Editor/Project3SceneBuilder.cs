@@ -374,6 +374,13 @@ public static class Project3SceneBuilder
         // 100% Themed Level 2 (Crystal) & Level 3 (Volcanic Fire) decks & moving slabs — ZERO Level 1 machines!
         Sprite movingPlatformSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
             isL3 ? "Assets/Sprites/Environment/L3_Platform_Moving.png" : "Assets/Sprites/Environment/L2_Platform_Moving.png");
+        Sprite[] l3PlatformFlameFrames = isL3
+            ? LevelBuilder.LoadFrames("Assets/Sprites/Environment/L3_Platform_Flame_{0}.png", 4)
+            : null;
+        Sprite[] l2PlatformGemSprites = !isL3
+            ? LevelBuilder.LoadFrames("Assets/Sprites/Environment/L2_Platform_Gem_{0}.png", 4)
+            : null;
+        Sprite sparkleGlowSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Particles/SparkleParticle.png");
         Sprite metalConduit = AssetDatabase.LoadAssetAtPath<Sprite>(
             isL3 ? "Assets/Sprites/Environment/L3_Platform_RiftDeck.png" : "Assets/Sprites/Environment/L2_Platform_RiftDeck.png")
             ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_MetalConduit.png");
@@ -514,8 +521,9 @@ public static class Project3SceneBuilder
                     new Color(1f, 0.82f, 0.22f, 0.88f), Mathf.Clamp(totalW * 0.9f, 5f, 16f),
                     1.65f, 0.18f, 0.95f, sparkleMat, 4, true, -0.22f, true);
 
-                // Plant blazing Fire Braziers at the ends of major volcanic stone decks (skip Spawn & Rift1 left to prevent any prop/lamp overlap!)
-                if (shroomSpr != null && totalW >= 10.0f && !name.Contains("BossArena") && !name.Contains("SpawnSanctuary"))
+                // Plant blazing Fire Braziers at the ends of major volcanic stone decks (NEVER inside water/acid basins, BossArena, Spawn, or Rift1 left!)
+                if (shroomSpr != null && totalW >= 10.0f && !name.Contains("BossArena") && !name.Contains("SpawnSanctuary")
+                    && !name.Contains("Basin") && !name.Contains("Acid") && !name.Contains("Pool") && !name.Contains("Water"))
                 {
                     float bx = totalW * 0.5f - 1.35f;
                     foreach (float sign in new[] { -1f, 1f })
@@ -630,11 +638,73 @@ public static class Project3SceneBuilder
             mpSo.FindProperty("moveOffset").vector3Value = moveOffset;
             mpSo.FindProperty("speed").floatValue = speed;
             mpSo.FindProperty("phaseOffset").floatValue = phase;
-            mpSo.ApplyModifiedProperties();
 
-            LevelBuilder.CreateThrusterParticles(mpGo.transform, "ConduitThrusters",
-                new Vector3(0f, -0.45f, 0f), w * 0.50f,
-                isL3 ? new Color(1f, 0.45f, 0.14f, 0.90f) : new Color(0.68f, 0.36f, 1f, 0.90f), sparkleMat, 1);
+            if (isL3 && l3PlatformFlameFrames != null && l3PlatformFlameFrames.Length > 0 && l3PlatformFlameFrames[0] != null)
+            {
+                // Attach 2 animated flickering volcanic jet flames directly into the left & right thruster nozzles!
+                float[] nozzleX = new[] { -0.50f, 0.48f };
+                SerializedProperty pivProp = mpSo.FindProperty("thrusterFlamePivots");
+                SerializedProperty renProp = mpSo.FindProperty("thrusterFlameRenderers");
+                pivProp.arraySize = 2;
+                renProp.arraySize = 2;
+                for (int n = 0; n < 2; n++)
+                {
+                    GameObject piv = new GameObject($"ThrusterFlamePivot_{n}");
+                    piv.transform.SetParent(mpGo.transform, false);
+                    piv.transform.localPosition = new Vector3(nozzleX[n], 0.03f, 0f);
+
+                    GameObject fVis = new GameObject($"ThrusterFlameSprite_{n}");
+                    fVis.transform.SetParent(piv.transform, false);
+                    fVis.transform.localPosition = new Vector3(0f, -0.31f, 0f);
+                    SpriteRenderer fsr = fVis.AddComponent<SpriteRenderer>();
+                    fsr.sprite = l3PlatformFlameFrames[n % l3PlatformFlameFrames.Length];
+                    fsr.sortingOrder = 1;
+
+                    pivProp.GetArrayElementAtIndex(n).objectReferenceValue = piv.transform;
+                    renProp.GetArrayElementAtIndex(n).objectReferenceValue = fsr;
+
+                    LevelBuilder.CreateThrusterParticles(mpGo.transform, $"NozzleEmbers_{n}",
+                        new Vector3(nozzleX[n], -0.22f, 0f), 0.24f,
+                        new Color(1f, 0.52f, 0.14f, 0.92f), sparkleMat, 1);
+                }
+                AssignSpriteArray(mpSo.FindProperty("thrusterFlameFrames"), l3PlatformFlameFrames);
+            }
+            else if (!isL3 && l2PlatformGemSprites != null && l2PlatformGemSprites.Length > 0 && l2PlatformGemSprites[0] != null)
+            {
+                // Attach 4 animated levitating amethyst & cyan crystal gems bobbing & twinkling below the crystal slab!
+                Vector2[] gemLocalPos = new[]
+                {
+                    new Vector2(-0.62f, -0.20f),
+                    new Vector2(-0.32f, -0.23f),
+                    new Vector2( 0.29f, -0.35f),
+                    new Vector2( 0.72f, -0.21f)
+                };
+                SerializedProperty gtProp = mpSo.FindProperty("floatingGemTransforms");
+                SerializedProperty grProp = mpSo.FindProperty("floatingGemRenderers");
+                gtProp.arraySize = gemLocalPos.Length;
+                grProp.arraySize = gemLocalPos.Length;
+                for (int g = 0; g < gemLocalPos.Length; g++)
+                {
+                    GameObject gemGo = new GameObject($"FloatingCrystalGem_{g}");
+                    gemGo.transform.SetParent(mpGo.transform, false);
+                    gemGo.transform.localPosition = new Vector3(gemLocalPos[g].x, gemLocalPos[g].y, 0f);
+                    SpriteRenderer gsr = gemGo.AddComponent<SpriteRenderer>();
+                    gsr.sprite = l2PlatformGemSprites[g % l2PlatformGemSprites.Length];
+                    gsr.sortingOrder = 1;
+                    gtProp.GetArrayElementAtIndex(g).objectReferenceValue = gemGo.transform;
+                    grProp.GetArrayElementAtIndex(g).objectReferenceValue = gsr;
+                }
+                LevelBuilder.CreateThrusterParticles(mpGo.transform, "CrystalLevitationSparkles",
+                    new Vector3(0f, -0.34f, 0f), w * 0.45f,
+                    new Color(0.68f, 0.42f, 1f, 0.85f), sparkleMat, 1);
+            }
+            else
+            {
+                LevelBuilder.CreateThrusterParticles(mpGo.transform, "ConduitThrusters",
+                    new Vector3(0f, -0.45f, 0f), w * 0.50f,
+                    isL3 ? new Color(1f, 0.45f, 0.14f, 0.90f) : new Color(0.68f, 0.36f, 1f, 0.90f), sparkleMat, 1);
+            }
+            mpSo.ApplyModifiedProperties();
 
             float minX = Mathf.Min(startX, startX + moveOffset.x) - w * 0.5f;
             float maxX = Mathf.Max(startX, startX + moveOffset.x) + w * 0.5f;
@@ -657,7 +727,7 @@ public static class Project3SceneBuilder
 
             GameObject vis = new GameObject("SpikesVisual");
             vis.transform.SetParent(trap.transform);
-            vis.transform.localPosition = new Vector3(0f, -0.46f, 0f);
+            vis.transform.localPosition = new Vector3(0f, -0.48f, 0f);
             SpriteRenderer sr = vis.AddComponent<SpriteRenderer>();
             sr.sprite = spikesSpr;
             sr.drawMode = SpriteDrawMode.Tiled;
@@ -666,11 +736,11 @@ public static class Project3SceneBuilder
 
             GameObject slot = new GameObject("FloorSlotBezel");
             slot.transform.SetParent(trap.transform);
-            slot.transform.localPosition = new Vector3(0f, -0.14f, 0f);
+            slot.transform.localPosition = new Vector3(0f, -0.11f, 0f);
             SpriteRenderer slotSr = slot.AddComponent<SpriteRenderer>();
             slotSr.sprite = spikeSlotSpr;
             slotSr.drawMode = SpriteDrawMode.Tiled;
-            slotSr.size = new Vector2(width + 0.24f, 0.24f);
+            slotSr.size = new Vector2(width + 0.16f, 0.22f);
             slotSr.sortingOrder = 3;
 
             BoxCollider2D col = trap.AddComponent<BoxCollider2D>();
@@ -682,9 +752,9 @@ public static class Project3SceneBuilder
             SerializedObject so = new SerializedObject(pus);
             so.FindProperty("spikesVisual").objectReferenceValue = vis.transform;
             so.FindProperty("damageCollider").objectReferenceValue = col;
-            so.FindProperty("retractedLocalY").floatValue = -0.46f;
-            so.FindProperty("peekLocalY").floatValue = -0.20f;
-            so.FindProperty("extendedLocalY").floatValue = 0.34f;
+            so.FindProperty("retractedLocalY").floatValue = -0.48f;
+            so.FindProperty("peekLocalY").floatValue = -0.22f;
+            so.FindProperty("extendedLocalY").floatValue = 0.28f;
             so.FindProperty("proximityTriggered").boolValue = proximityTriggered;
             so.FindProperty("triggerRadiusX").floatValue = Mathf.Max(2.0f, width * 0.65f + 1.1f);
             so.FindProperty("phaseOffset").floatValue = phaseOffset;
@@ -863,22 +933,47 @@ public static class Project3SceneBuilder
         {
             GameObject cp = new GameObject(name);
             cp.transform.SetParent(collectiblesParent.transform);
-            cp.transform.position = new Vector3(x, surfaceTopY + 0.60f, 0f);
-            cp.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
+            // 140x200 @ PPU 100 = 2.0 tall; scale 0.94 => halfH = 0.94, sink 0.08 into floor => +0.86 flush on ground!
+            cp.transform.position = new Vector3(x, surfaceTopY + 0.86f, 0f);
+            cp.transform.localScale = new Vector3(0.94f, 0.94f, 1f);
             SpriteRenderer sr = cp.AddComponent<SpriteRenderer>();
             sr.sprite = beaconInactiveSpr;
-            sr.sortingOrder = 1;
+            sr.sortingOrder = 3;
             BoxCollider2D col = cp.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
-            col.size = new Vector2(1.4f, 2.2f);
+            col.size = new Vector2(1.45f, 2.25f);
+
+            // Soft luminous pre-activation beacon glow behind the crystal + gentle rising hint sparkles so checkpoints are 100% clear BEFORE touching!
+            SpriteRenderer idleGlowSr = null;
+            if (sparkleGlowSpr != null)
+            {
+                GameObject glowGo = new GameObject("BeaconIdleGlow");
+                glowGo.transform.SetParent(cp.transform, false);
+                glowGo.transform.localPosition = new Vector3(0f, 0.56f, 0f);
+                glowGo.transform.localScale = new Vector3(2.8f, 2.8f, 1f);
+                idleGlowSr = glowGo.AddComponent<SpriteRenderer>();
+                idleGlowSr.sprite = sparkleGlowSpr;
+                idleGlowSr.color = isL3 ? new Color(1f, 0.78f, 0.36f, 0.55f) : new Color(0.62f, 0.92f, 1f, 0.58f);
+                idleGlowSr.sortingOrder = 2;
+            }
+            ParticleSystem idleHintPS = LevelBuilder.CreateAmbientParticles(cp.transform, "BeaconIdleHintSparks",
+                new Vector3(0f, 0.35f, 0f), new Vector3(0.85f, 1.35f, 0.1f),
+                isL3 ? new Color(1f, 0.82f, 0.42f, 0.80f) : new Color(0.65f, 0.96f, 1f, 0.82f),
+                6.5f, 1.15f, 0.18f, 0.65f, sparkleMat, 4, true, -0.14f, true);
+
             ParticleSystem auraPS = LevelBuilder.CreateOrbitalVortexParticles(cp.transform, "BeaconAura", Vector3.zero,
-                new Color(0.20f, 1f, 0.88f, 0.9f), 14f, 1.2f, 0.22f, 0.45f, 3.5f, sparkleMat, 5, false);
+                isL3 ? new Color(1f, 0.56f, 0.16f, 0.95f) : new Color(0.20f, 1f, 0.92f, 0.95f),
+                16f, 1.2f, 0.24f, 0.48f, 3.6f, sparkleMat, 5, false);
             Checkpoint comp = cp.AddComponent<Checkpoint>();
             SerializedObject so = new SerializedObject(comp);
             so.FindProperty("spriteRenderer").objectReferenceValue = sr;
             so.FindProperty("inactiveSprite").objectReferenceValue = beaconInactiveSpr;
             so.FindProperty("activeSprite").objectReferenceValue = beaconActiveSpr;
             so.FindProperty("beaconAuraPS").objectReferenceValue = auraPS;
+            so.FindProperty("idleHintPS").objectReferenceValue = idleHintPS;
+            so.FindProperty("idleGlowRenderer").objectReferenceValue = idleGlowSr;
+            so.FindProperty("inactiveColor").colorValue = Color.white;
+            so.FindProperty("idleGlowColor").colorValue = isL3 ? new Color(1f, 0.78f, 0.36f, 0.55f) : new Color(0.62f, 0.92f, 1f, 0.58f);
             so.ApplyModifiedProperties();
         };
 
@@ -1287,6 +1382,39 @@ public static class Project3SceneBuilder
 
             LevelBuilder.CreateOrbitalVortexParticles(entryGo.transform, "EntryRiftVortex", Vector3.zero,
                 new Color(0.88f, 0.25f, 1f, 0.92f), 20f, 1.3f, 0.24f, 0.65f, 4.4f, sparkleMat, 5, true);
+
+            // Mandatory Full-Height Rift Energy Barrier (Child of entryGo!) — Kip CANNOT jump, dash, or fly over the Zombie Portal!
+            // Positioned slightly right of portal center so Kip walking into the portal hits the warp trigger FIRST,
+            // and automatically destroyed together with entryGo the moment the Rift Challenge is completed!
+            GameObject barrierGo = new GameObject($"RiftPassBarrier_{name}");
+            barrierGo.transform.SetParent(entryGo.transform, false);
+            barrierGo.transform.localPosition = new Vector3(0.75f, 10.5f, 0f);
+            BoxCollider2D barrierCol = barrierGo.AddComponent<BoxCollider2D>();
+            barrierCol.isTrigger = false;
+            barrierCol.size = new Vector2(0.42f, 34.0f);
+
+            // Visible glowing vertical Rift Seal beam rising straight up from the portal so players see the sky barrier!
+            GameObject beamVis = new GameObject("RiftBarrierBeam");
+            beamVis.transform.SetParent(barrierGo.transform, false);
+            beamVis.transform.localPosition = new Vector3(0f, -1.5f, 0f);
+            SpriteRenderer beamSr = beamVis.AddComponent<SpriteRenderer>();
+            beamSr.sprite = sawRailSpr;
+            beamSr.drawMode = SpriteDrawMode.Tiled;
+            beamSr.size = new Vector2(22.0f, 0.34f);
+            beamVis.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            beamSr.color = isL3 ? new Color(1f, 0.34f, 0.58f, 0.48f) : new Color(0.78f, 0.34f, 1f, 0.48f);
+            beamSr.sortingOrder = 4;
+
+            LevelBuilder.CreateAmbientParticles(barrierGo.transform, "RiftBarrierSparks",
+                new Vector3(0f, -2.0f, 0f), new Vector3(0.40f, 18.0f, 0.1f),
+                isL3 ? new Color(1f, 0.40f, 0.68f, 0.85f) : new Color(0.80f, 0.42f, 1f, 0.85f),
+                18f, 1.4f, 0.18f, 0.9f, sparkleMat, 5, true, -0.25f, true);
+
+            RiftBarrierGuard guard = barrierGo.AddComponent<RiftBarrierGuard>();
+            SerializedObject gSo = new SerializedObject(guard);
+            gSo.FindProperty("beamRenderer").objectReferenceValue = beamSr;
+            gSo.FindProperty("baseBeamColor").colorValue = isL3 ? new Color(1f, 0.34f, 0.58f, 0.48f) : new Color(0.78f, 0.34f, 1f, 0.48f);
+            gSo.ApplyModifiedProperties();
         };
 
         // ==================== LEVEL LAYOUT GEOMETRY ====================
@@ -1742,14 +1870,17 @@ public static class Project3SceneBuilder
             ? new[]
             {
                 ("Screenshots/shot_L2_spawn_lamps.png", new Vector3(3.0f, 2.2f, -10f)),
-                ("Screenshots/shot_L2_wind_gales.png", new Vector3(38.0f, 2.8f, -10f)),
+                ("Screenshots/shot_L2_checkpoint_and_rift.png", new Vector3(91.5f, 5.2f, -10f)),
+                ("Screenshots/shot_L2_traps_and_moving.png", new Vector3(119.5f, 4.8f, -10f)),
                 ("Screenshots/shot_L2_zombie_rift_chamber.png", new Vector3(99.0f, -20.2f, -10f)),
                 ("Screenshots/shot_L2_storm_boss.png", new Vector3(bossArenaCenterX + 5.5f, arenaY + 2.0f, -10f))
             }
             : new[]
             {
                 ("Screenshots/shot_L3_spawn_lamps.png", new Vector3(3.0f, 2.2f, -10f)),
-                ("Screenshots/shot_L3_flight_chasm.png", new Vector3(158.0f, 7.6f, -10f)),
+                ("Screenshots/shot_L3_magma_pool_clean.png", new Vector3(74.4f, 4.2f, -10f)),
+                ("Screenshots/shot_L3_checkpoint_and_rift.png", new Vector3(109.0f, 5.6f, -10f)),
+                ("Screenshots/shot_L3_moving_flames.png", new Vector3(193.0f, 6.2f, -10f)),
                 ("Screenshots/shot_L3_zombie_rift_chamber.png", new Vector3(116.5f, -20.2f, -10f)),
                 ("Screenshots/shot_L3_omega_boss.png", new Vector3(bossArenaCenterX + 5.5f, arenaY + 2.2f, -10f))
             };

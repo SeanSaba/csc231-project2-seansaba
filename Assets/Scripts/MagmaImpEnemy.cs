@@ -74,13 +74,22 @@ public class MagmaImpEnemy : MonoBehaviour
 
         if (isLeaping) return;
 
+        bool chasingPlayer = false;
         if (playerTransform != null)
         {
-            float dx = playerTransform.position.x - transform.position.x;
+            float px = playerTransform.position.x;
+            float dx = px - transform.position.x;
             float dy = Mathf.Abs(playerTransform.position.y - transform.position.y);
-            if (Mathf.Abs(dx) <= 18f && dy <= 10f && Mathf.Abs(dx) > 0.4f)
+
+            // Only steer toward Kip if Kip is actually reachable inside our platform patrol span (prevents getting stuck at platform edges!)
+            if (px >= patrolMinX - 0.35f && px <= patrolMaxX + 0.35f && dy <= 8.5f && Mathf.Abs(dx) > 0.4f)
             {
                 moveDir = dx >= 0f ? 1 : -1;
+                chasingPlayer = true;
+            }
+
+            if (Mathf.Abs(dx) <= 15f && dy <= 9.5f)
+            {
                 leapTimer -= Time.deltaTime;
                 if (leapTimer <= 0f)
                 {
@@ -92,8 +101,16 @@ public class MagmaImpEnemy : MonoBehaviour
         }
 
         float nextX = transform.position.x + moveDir * runSpeed * Time.deltaTime;
-        if (nextX <= patrolMinX) { nextX = patrolMinX; moveDir = 1; }
-        else if (nextX >= patrolMaxX) { nextX = patrolMaxX; moveDir = -1; }
+        if (nextX <= patrolMinX)
+        {
+            nextX = patrolMinX;
+            if (!chasingPlayer || (playerTransform != null && playerTransform.position.x > patrolMinX)) moveDir = 1;
+        }
+        else if (nextX >= patrolMaxX)
+        {
+            nextX = patrolMaxX;
+            if (!chasingPlayer || (playerTransform != null && playerTransform.position.x < patrolMaxX)) moveDir = -1;
+        }
         transform.position = new Vector3(nextX, groundY + 0.88f, transform.position.z);
 
         animTimer += Time.deltaTime * 9.0f;
@@ -112,10 +129,23 @@ public class MagmaImpEnemy : MonoBehaviour
         if (isDefeated) yield break;
         if (GameManager.Instance != null && GameManager.Instance.IsGameOver) { isLeaping = false; yield break; }
 
-        // Parabolic fiery leap across the platform!
-        if (frames != null && frames.Length >= 2 && spriteRenderer != null) spriteRenderer.sprite = frames[1];
+        // Parabolic fiery leap across the platform (always leap INWARD if already near a platform edge!)
         float startX = transform.position.x;
-        float targetX = Mathf.Clamp(startX + moveDir * 4.4f, patrolMinX, patrolMaxX);
+        int leapDir = moveDir;
+        if (playerTransform != null)
+        {
+            leapDir = (playerTransform.position.x >= startX) ? 1 : -1;
+        }
+        float targetX = Mathf.Clamp(startX + leapDir * 4.2f, patrolMinX, patrolMaxX);
+        if (Mathf.Abs(targetX - startX) < 1.0f)
+        {
+            leapDir = -leapDir;
+            targetX = Mathf.Clamp(startX + leapDir * 4.2f, patrolMinX, patrolMaxX);
+        }
+        moveDir = leapDir;
+        if (spriteRenderer != null) spriteRenderer.flipX = (moveDir < 0);
+
+        if (frames != null && frames.Length >= 2 && spriteRenderer != null) spriteRenderer.sprite = frames[1];
         float baseY = groundY + 0.88f;
         float leapDur = 0.56f;
         float elapsed = 0f;
@@ -141,12 +171,16 @@ public class MagmaImpEnemy : MonoBehaviour
         if (frames != null && frames.Length >= 3 && spriteRenderer != null) spriteRenderer.sprite = frames[2];
         if (playerTransform != null)
         {
-            moveDir = (playerTransform.position.x >= transform.position.x) ? 1 : -1;
-            if (spriteRenderer != null) spriteRenderer.flipX = (moveDir < 0);
-            Vector3 mouth = transform.position + new Vector3(moveDir * 0.5f, 0.12f, 0f);
+            int faceDir = (playerTransform.position.x >= transform.position.x) ? 1 : -1;
+            if (spriteRenderer != null) spriteRenderer.flipX = (faceDir < 0);
+            Vector3 mouth = transform.position + new Vector3(faceDir * 0.5f, 0.12f, 0f);
             Vector2 dir = ((Vector2)(playerTransform.position - mouth)).normalized;
             EnemyProjectile.Spawn(mouth, dir * 10.6f, new Color(1f, 0.52f, 0.08f, 1f), 2.5f, 0.40f);
         }
+
+        // Resume patrolling cleanly away from whichever edge we landed near!
+        if (targetX <= patrolMinX + 0.3f) moveDir = 1;
+        else if (targetX >= patrolMaxX - 0.3f) moveDir = -1;
 
         yield return new WaitForSeconds(0.26f);
         isLeaping = false;

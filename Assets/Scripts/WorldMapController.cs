@@ -406,12 +406,15 @@ public class WorldMapController : MonoBehaviour
             15, FontStyle.Normal, Color.white, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -142f), new Vector2(540f, 120f), new Vector2(0.5f, 1f));
 
-        CreateSteampunkButton("FinaleMapBtn", fBox.transform, "CONTINUE TO WORLD MAP", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(330f, 52f), new Vector2(0.5f, 0.5f), () =>
+        CreateSteampunkButton("FinaleBackBtn", fBox.transform, "BACK", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -48f), new Vector2(330f, 52f), new Vector2(0.5f, 0.5f), () =>
         {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayUIClickSound();
             grandFinaleOverlay.SetActive(false);
         });
-        CreateSteampunkButton("FinaleReplayBtn", fBox.transform, "REPLAY FROM LEVEL 1", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -110f), new Vector2(330f, 48f), new Vector2(0.5f, 0.5f), () =>
+        CreateSteampunkButton("FinaleRestartBtn", fBox.transform, "RESTART FROM LEVEL 1", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -110f), new Vector2(330f, 48f), new Vector2(0.5f, 0.5f), () =>
         {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayUIClickSound();
+            SaveManager.ResetAllProgress();
             GameManager.SkipTitleOnNextLoad = true;
             SceneManager.LoadScene("Level1");
         });

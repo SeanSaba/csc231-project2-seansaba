@@ -7,11 +7,16 @@ public class Checkpoint : MonoBehaviour
     [SerializeField] private Sprite inactiveSprite;
     [SerializeField] private Sprite activeSprite;
     [SerializeField] private ParticleSystem beaconAuraPS;
+    [SerializeField] private ParticleSystem idleHintPS;
+    [SerializeField] private SpriteRenderer idleGlowRenderer;
     [SerializeField] private Color activatedColor = Color.white;
-    [SerializeField] private Color inactiveColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+    [SerializeField] private Color inactiveColor = Color.white;
+    [SerializeField] private Color idleGlowColor = new Color(0.65f, 0.92f, 1f, 0.55f);
 
     private bool isActivated;
     private float lockedReminderCooldown;
+    private float idlePulseTime;
+    private Vector3 idleGlowBaseScale = Vector3.one;
 
     private void Awake()
     {
@@ -25,6 +30,15 @@ public class Checkpoint : MonoBehaviour
         {
             beaconAuraPS.Stop();
         }
+        if (idleHintPS != null)
+        {
+            idleHintPS.Play();
+        }
+        if (idleGlowRenderer != null)
+        {
+            idleGlowBaseScale = idleGlowRenderer.transform.localScale;
+            idleGlowRenderer.gameObject.SetActive(true);
+        }
     }
 
     private void Update()
@@ -32,6 +46,21 @@ public class Checkpoint : MonoBehaviour
         if (lockedReminderCooldown > 0f)
         {
             lockedReminderCooldown -= Time.deltaTime;
+        }
+
+        // Gentle luminous beacon pulse BEFORE touching so checkpoints stand out clearly against dark caverns!
+        if (!isActivated)
+        {
+            idlePulseTime += Time.deltaTime;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(idlePulseTime * 3.4f);
+            if (idleGlowRenderer != null)
+            {
+                Color c = idleGlowColor;
+                c.a = Mathf.Lerp(0.28f, 0.72f, pulse);
+                idleGlowRenderer.color = c;
+                float s = Mathf.Lerp(0.92f, 1.16f, pulse);
+                idleGlowRenderer.transform.localScale = idleGlowBaseScale * s;
+            }
         }
     }
 
@@ -109,6 +138,15 @@ public class Checkpoint : MonoBehaviour
         {
             if (activeSprite != null) spriteRenderer.sprite = activeSprite;
             spriteRenderer.color = activatedColor;
+        }
+
+        if (idleHintPS != null)
+        {
+            idleHintPS.Stop();
+        }
+        if (idleGlowRenderer != null)
+        {
+            idleGlowRenderer.gameObject.SetActive(false);
         }
 
         if (beaconAuraPS != null)

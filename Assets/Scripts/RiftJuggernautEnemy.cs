@@ -77,18 +77,23 @@ public class RiftJuggernautEnemy : MonoBehaviour
 
         if (playerTransform != null)
         {
-            float dx = playerTransform.position.x - transform.position.x;
+            float px = playerTransform.position.x;
+            float dx = px - transform.position.x;
             float dy = Mathf.Abs(playerTransform.position.y - transform.position.y);
-            if (Mathf.Abs(dx) <= 28f && dy <= 12f && Mathf.Abs(dx) > 0.35f)
+            // Only chase Kip's direction when Kip is reachable within our patrol span so we NEVER get pinned at a platform edge!
+            if (px >= patrolMinX - 0.4f && px <= patrolMaxX + 0.4f && dy <= 10f && Mathf.Abs(dx) > 0.35f)
             {
                 moveDir = dx >= 0f ? 1 : -1;
             }
 
-            // Trigger heavy shield-bash charge if Kip is on roughly the same elevation within 10u!
-            if (chargeCooldown <= 0f && dy <= 2.4f && Mathf.Abs(dx) <= 10.5f && Mathf.Abs(dx) >= 2.2f)
+            // Trigger heavy shield-bash charge if Kip is on roughly the same elevation within 10u AND we have room to charge!
+            int chargeDir = dx >= 0f ? 1 : -1;
+            bool hasRoom = (chargeDir > 0 && transform.position.x < patrolMaxX - 1.2f) ||
+                           (chargeDir < 0 && transform.position.x > patrolMinX + 1.2f);
+            if (hasRoom && chargeCooldown <= 0f && dy <= 2.4f && Mathf.Abs(dx) <= 10.5f && Mathf.Abs(dx) >= 2.2f)
             {
                 chargeCooldown = 3.6f;
-                StartCoroutine(ShieldChargeRoutine(moveDir));
+                StartCoroutine(ShieldChargeRoutine(chargeDir));
                 return;
             }
         }
