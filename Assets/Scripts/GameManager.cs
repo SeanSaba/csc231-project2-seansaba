@@ -70,7 +70,7 @@ public class GameManager : MonoBehaviour
     {
         bool titleOpen = UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible;
 
-        if (isTimerRunning && !titleOpen && !isPaused && !isGameOver && !isLevelComplete)
+        if (isTimerRunning && !titleOpen && !isPaused && !IsGameOver && !isLevelComplete)
         {
             levelTimer += Time.deltaTime;
             if (UIManager.Instance != null)
@@ -88,10 +88,12 @@ public class GameManager : MonoBehaviour
                     TogglePause();
                 }
             }
+#if ENABLE_LEGACY_INPUT_MANAGER
             else if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
             {
                 TogglePause();
             }
+#endif
         }
     }
 
@@ -138,6 +140,7 @@ public class GameManager : MonoBehaviour
     private IEnumerator AutoResetLevelRoutine()
     {
         isGameOver = true;
+        StopHitstopAndRestoreTimeScale();
 
         if (AudioManager.Instance != null)
         {
@@ -221,6 +224,7 @@ public class GameManager : MonoBehaviour
     {
         isLevelComplete = true;
         isTimerRunning = false;
+        StopHitstopAndRestoreTimeScale();
         SaveManager.MarkLevelCompleted(levelIndex, levelTimer, collectedCrystals);
         if (UIManager.Instance != null)
         {
@@ -230,16 +234,27 @@ public class GameManager : MonoBehaviour
 
     public void ReturnToWorldMap(bool skipTitle = true)
     {
+        if (!skipTitle)
+        {
+            SaveManager.ShowGrandFinaleEndingOnMap = false;
+            SaveManager.PendingUnlockAnimationFromLevel = 0;
+            SaveManager.PendingUnlockAnimationToLevel = 0;
+        }
         SaveManager.SkipTitleOnMapReturn = skipTitle;
-        Time.timeScale = 1f;
+        StopHitstopAndRestoreTimeScale();
         SceneManager.LoadScene("WorldMap");
     }
 
     public void TogglePause()
     {
-        if (isGameOver || isLevelComplete) return;
+        if (IsGameOver || isLevelComplete) return;
         if (UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible) return;
 
+        if (hitstopRoutine != null)
+        {
+            StopCoroutine(hitstopRoutine);
+            hitstopRoutine = null;
+        }
         isPaused = !isPaused;
         Time.timeScale = isPaused ? 0f : 1f;
 
@@ -251,8 +266,11 @@ public class GameManager : MonoBehaviour
 
     public void RestartLevel()
     {
+        SaveManager.ShowGrandFinaleEndingOnMap = false;
+        SaveManager.PendingUnlockAnimationFromLevel = 0;
+        SaveManager.PendingUnlockAnimationToLevel = 0;
         SkipTitleOnNextLoad = true;
-        Time.timeScale = 1f;
+        StopHitstopAndRestoreTimeScale();
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
@@ -274,9 +292,36 @@ public class GameManager : MonoBehaviour
 
     private Coroutine hitstopRoutine;
 
+    private void StopHitstopAndRestoreTimeScale()
+    {
+        if (hitstopRoutine != null)
+        {
+            StopCoroutine(hitstopRoutine);
+            hitstopRoutine = null;
+        }
+        if (!isPaused)
+        {
+            Time.timeScale = 1f;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (hitstopRoutine != null)
+        {
+            StopCoroutine(hitstopRoutine);
+            hitstopRoutine = null;
+        }
+        if (Instance == this)
+        {
+            Time.timeScale = 1f;
+            Instance = null;
+        }
+    }
+
     public void TriggerHitstop(float duration = 0.045f)
     {
-        if (isPaused || isGameOver || isLevelComplete) return;
+        if (isPaused || IsGameOver || isLevelComplete) return;
         if (UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible) return;
         if (hitstopRoutine != null) StopCoroutine(hitstopRoutine);
         hitstopRoutine = StartCoroutine(HitstopRoutine(duration));
@@ -286,7 +331,7 @@ public class GameManager : MonoBehaviour
     {
         Time.timeScale = 0.05f;
         yield return new WaitForSecondsRealtime(duration);
-        if (!isPaused && !isGameOver && !isLevelComplete && (UIManager.Instance == null || !UIManager.Instance.IsTitleScreenVisible))
+        if (!isPaused && (UIManager.Instance == null || !UIManager.Instance.IsTitleScreenVisible))
         {
             Time.timeScale = 1f;
         }

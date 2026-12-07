@@ -14,25 +14,68 @@ public class CrumblingPlatform : MonoBehaviour
 
     private BoxCollider2D boxCol;
     private SpriteRenderer[] renderers;
+    private Color[] initialColors;
     private Vector3 originPos;
     private bool isTriggered;
+
+    public static void ResetAllImmediate()
+    {
+        var all = FindObjectsByType<CrumblingPlatform>(FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] != null) all[i].ResetImmediate();
+        }
+    }
 
     private void Awake()
     {
         boxCol = GetComponent<BoxCollider2D>();
         renderers = GetComponentsInChildren<SpriteRenderer>();
+        initialColors = new Color[renderers.Length];
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            initialColors[i] = renderers[i] != null ? renderers[i].color : Color.white;
+        }
         originPos = transform.position;
+    }
+
+    private void OnDisable()
+    {
+        ResetImmediate();
+    }
+
+    public void ResetImmediate()
+    {
+        StopAllCoroutines();
+        transform.position = originPos;
+        if (boxCol != null) boxCol.enabled = true;
+        SetRenderersEnabled(true);
+        RestoreInitialColors();
+        isTriggered = false;
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
+        TryTriggerCrumble(collision);
+    }
+
+    private void OnCollisionStay2D(Collision2D collision)
+    {
+        TryTriggerCrumble(collision);
+    }
+
+    private void TryTriggerCrumble(Collision2D collision)
+    {
         if (isTriggered) return;
-        if (collision.collider.CompareTag("Player"))
+        if (!collision.collider.CompareTag("Player")) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsGameOver) return;
+
+        for (int i = 0; i < collision.contactCount; i++)
         {
-            // Trigger when player lands on top of the ledge
-            if (collision.contacts.Length > 0 && collision.contacts[0].normal.y < -0.45f)
+            if (collision.GetContact(i).normal.y < -0.45f)
             {
                 StartCoroutine(CrumbleRoutine());
+                return;
             }
         }
     }
@@ -46,24 +89,26 @@ public class CrumblingPlatform : MonoBehaviour
         // 1. Shake and shed falling stone crumbs
         while (elapsed < shakeDuration)
         {
-            float progress = elapsed / shakeDuration;
-            Vector2 jitter = Random.insideUnitCircle * (shakeMagnitude * (0.5f + progress));
-            transform.position = originPos + new Vector3(jitter.x, jitter.y, 0f);
-
-            dustTick += Time.deltaTime;
-            if (dustTick >= 0.09f)
+            if (Time.deltaTime > 0f && !(GameManager.Instance != null && GameManager.Instance.IsGamePaused))
             {
-                dustTick = 0f;
-                if (ParticleFXManager.Instance != null)
+                float progress = elapsed / shakeDuration;
+                Vector2 jitter = Random.insideUnitCircle * (shakeMagnitude * (0.5f + progress));
+                transform.position = originPos + new Vector3(jitter.x, jitter.y, 0f);
+
+                dustTick += Time.deltaTime;
+                if (dustTick >= 0.09f)
                 {
-                    ParticleFXManager.Instance.EmitRubbleDust(originPos + Vector3.down * 0.35f);
+                    dustTick = 0f;
+                    if (ParticleFXManager.Instance != null)
+                    {
+                        ParticleFXManager.Instance.EmitRubbleDust(originPos + Vector3.down * 0.35f);
+                    }
                 }
+
+                // Slight warning amber/crack tint
+                SetColor(Color.Lerp(Color.white, new Color(1f, 0.72f, 0.55f, 1f), progress));
+                elapsed += Time.deltaTime;
             }
-
-            // Slight warning amber/crack tint
-            SetColor(Color.Lerp(Color.white, new Color(1f, 0.72f, 0.55f, 1f), progress));
-
-            elapsed += Time.deltaTime;
             yield return null;
         }
 
@@ -113,9 +158,18 @@ public class CrumblingPlatform : MonoBehaviour
             yield return null;
         }
 
-        SetColor(Color.white);
+        RestoreInitialColors();
         boxCol.enabled = true;
         isTriggered = false;
+    }
+
+    private void RestoreInitialColors()
+    {
+        if (renderers == null || initialColors == null) return;
+        for (int i = 0; i < renderers.Length && i < initialColors.Length; i++)
+        {
+            if (renderers[i] != null) renderers[i].color = initialColors[i];
+        }
     }
 
     private void SetColor(Color c)

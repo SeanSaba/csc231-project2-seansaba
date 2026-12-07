@@ -370,6 +370,16 @@ public class RiftPortal : MonoBehaviour
             isReturnUnlocked = true;
             if (spawnWaveRoutine != null) { StopCoroutine(spawnWaveRoutine); spawnWaveRoutine = null; }
 
+            // Clear any in-flight chamber projectiles so Kip cannot be unfairly hit after clearing the Rift!
+            EnemyProjectile[] orbs = FindObjectsByType<EnemyProjectile>(FindObjectsSortMode.None);
+            for (int o = 0; o < orbs.Length; o++)
+            {
+                if (orbs[o] != null && orbs[o].transform.position.y < -12f)
+                {
+                    Destroy(orbs[o].gameObject);
+                }
+            }
+
             if (portalRenderer != null) portalRenderer.color = new Color(0.30f, 1f, 0.90f, 1f);
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(transform.position);
             if (AudioManager.Instance != null) AudioManager.Instance.PlayMapUnlockSound();

@@ -6,26 +6,39 @@ public class Hazard : MonoBehaviour
     [SerializeField] private bool isInstantKill = false;
     [SerializeField] private bool isLiquidHazard = false;
 
+    private float lastSplashTime = -10f;
+
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag("Player"))
-        {
-            if (isLiquidHazard && ParticleFXManager.Instance != null)
-            {
-                ParticleFXManager.Instance.PlayAcidSplash(collision.transform.position);
-            }
+        ApplyHazard(collision, true);
+    }
 
-            var health = collision.GetComponent<PlayerHealth>();
-            if (health != null)
+    private void OnTriggerStay2D(Collider2D collision)
+    {
+        ApplyHazard(collision, false);
+    }
+
+    private void ApplyHazard(Collider2D collision, bool isEnter)
+    {
+        if (!collision.CompareTag("Player")) return;
+        if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver || GameManager.Instance.IsLevelComplete)) return;
+
+        if (isLiquidHazard && ParticleFXManager.Instance != null && (isEnter || Time.time - lastSplashTime >= 0.45f))
+        {
+            lastSplashTime = Time.time;
+            ParticleFXManager.Instance.PlayAcidSplash(collision.transform.position);
+        }
+
+        var health = collision.GetComponent<PlayerHealth>();
+        if (health != null)
+        {
+            if (isInstantKill)
             {
-                if (isInstantKill)
-                {
-                    health.InstantKill();
-                }
-                else
-                {
-                    health.TakeDamage(damage, transform.position);
-                }
+                health.InstantKill();
+            }
+            else
+            {
+                health.TakeDamage(damage, transform.position);
             }
         }
     }

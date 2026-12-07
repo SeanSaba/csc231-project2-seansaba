@@ -14,9 +14,22 @@ public class WindZone2D : MonoBehaviour
 
     private float audioCooldown;
 
+    public Vector2 WindForce => windForce;
+    public float MaxWindPushSpeed => maxWindPushSpeed;
+
     private void Update()
     {
         if (audioCooldown > 0f) audioCooldown -= Time.deltaTime;
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!other.CompareTag("Player")) return;
+        PlayerController pc = other.GetComponent<PlayerController>();
+        if (pc != null)
+        {
+            pc.RegisterWindZone(this);
+        }
     }
 
     private void OnTriggerStay2D(Collider2D other)
@@ -27,7 +40,7 @@ public class WindZone2D : MonoBehaviour
         PlayerController pc = other.GetComponent<PlayerController>();
         if (pc != null)
         {
-            pc.SetActiveWind(windForce, maxWindPushSpeed);
+            pc.RegisterWindZone(this);
         }
 
         if (audioCooldown <= 0f)
@@ -43,7 +56,7 @@ public class WindZone2D : MonoBehaviour
         PlayerController pc = other.GetComponent<PlayerController>();
         if (pc != null)
         {
-            pc.ClearActiveWind();
+            pc.UnregisterWindZone(this);
         }
     }
 }

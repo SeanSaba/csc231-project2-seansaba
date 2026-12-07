@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -78,11 +79,17 @@ public class PlayerController : MonoBehaviour
     private float blasterRecoil;
     private float blasterBobTimer;
     private SpriteRenderer muzzleFlashRenderer;
+    private Texture2D muzzleFlashTex;
+    private Sprite muzzleFlashSprite;
     private float muzzleFlashTimer;
     private float jumpLockoutTimer;
     private float bounceLockTimer;
+    private bool ignoreLowJumpGravity;
+    private float initialGravityScale = 3f;
+    private RigidbodyConstraints2D initialConstraints = RigidbodyConstraints2D.FreezeRotation;
     private int facingDirection = 1;
     private Vector2 dashDirection = Vector2.right;
+    private readonly HashSet<WindZone2D> activeWindZones = new HashSet<WindZone2D>();
     private Vector2 activeWindForce = Vector2.zero;
     private float activeWindMaxPush = 6.5f;
     private float windClearTimer = 0f;
@@ -161,6 +168,8 @@ public class PlayerController : MonoBehaviour
         {
             // Interpolate physics transforms so high-refresh camera tracking never double-blurs Kip while running
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+            initialGravityScale = rb.gravityScale;
+            initialConstraints = rb.constraints;
         }
         if (spriteRenderer == null)
         {
@@ -183,6 +192,7 @@ public class PlayerController : MonoBehaviour
     private void Update()
     {
         if (isPlayingFinalDeath) return;
+        if (UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible) return;
         if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsLevelComplete || GameManager.Instance.IsGameOver)) return;
         if (isHurt)
         {
@@ -202,6 +212,7 @@ public class PlayerController : MonoBehaviour
     private void FixedUpdate()
     {
         if (isPlayingFinalDeath) return;
+        if (UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible) return;
         if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsLevelComplete || GameManager.Instance.IsGameOver))
         {
             if (GameManager.Instance.IsLevelComplete || GameManager.Instance.IsGameOver)
@@ -246,6 +257,9 @@ public class PlayerController : MonoBehaviour
         }
 
         horizontalInput = 0f;
+        bool pointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        bool mouseShoot = !pointerOverUI && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+        bool keyShoot = false;
 
         if (Keyboard.current != null)
         {
@@ -262,14 +276,9 @@ public class PlayerController : MonoBehaviour
                 TriggerDash();
             }
 
-            bool pointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            bool mouseShoot = !pointerOverUI && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
-            bool keyShoot = Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.kKey.wasPressedThisFrame;
-            if ((keyShoot || mouseShoot) && hasBlasterEquipped)
-            {
-                FireBlaster(mouseShoot);
-            }
+            keyShoot = Keyboard.current.fKey.wasPressedThisFrame || Keyboard.current.kKey.wasPressedThisFrame;
         }
+#if ENABLE_LEGACY_INPUT_MANAGER
         else
         {
             horizontalInput = Input.GetAxisRaw("Horizontal");
@@ -281,16 +290,50 @@ public class PlayerController : MonoBehaviour
             {
                 TriggerDash();
             }
-            bool pointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            bool mouseShoot = !pointerOverUI && Input.GetMouseButtonDown(0);
-            if ((Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.K) || mouseShoot) && hasBlasterEquipped)
-            {
-                FireBlaster(mouseShoot);
-            }
+            if (!mouseShoot && !pointerOverUI && Input.GetMouseButtonDown(0)) mouseShoot = true;
+            keyShoot = Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.K);
+        }
+#endif
+
+        if ((keyShoot || mouseShoot) && hasBlasterEquipped)
+        {
+            FireBlaster(mouseShoot);
         }
 
         if (horizontalInput > 0.05f) facingDirection = 1;
         else if (horizontalInput < -0.05f) facingDirection = -1;
+    }
+
+    public void RegisterWindZone(WindZone2D zone)
+    {
+        if (zone != null) activeWindZones.Add(zone);
+        RecalculateWindFromZones();
+    }
+
+    public void UnregisterWindZone(WindZone2D zone)
+    {
+        if (zone != null) activeWindZones.Remove(zone);
+        RecalculateWindFromZones();
+    }
+
+    private void RecalculateWindFromZones()
+    {
+        activeWindZones.RemoveWhere(z => z == null || !z.isActiveAndEnabled);
+        if (activeWindZones.Count == 0)
+        {
+            if (windClearTimer <= 0f) activeWindForce = Vector2.zero;
+            return;
+        }
+
+        Vector2 sum = Vector2.zero;
+        float maxPush = 0f;
+        foreach (WindZone2D z in activeWindZones)
+        {
+            sum += z.WindForce;
+            if (z.MaxWindPushSpeed > maxPush) maxPush = z.MaxWindPushSpeed;
+        }
+        activeWindForce = sum;
+        activeWindMaxPush = maxPush > 0.1f ? maxPush : 6.5f;
     }
 
     public void SetActiveWind(Vector2 windForce, float maxPush)
@@ -302,8 +345,20 @@ public class PlayerController : MonoBehaviour
 
     public void ClearActiveWind()
     {
+        activeWindZones.Clear();
         activeWindForce = Vector2.zero;
         windClearTimer = 0f;
+    }
+
+    private void OnDisable()
+    {
+        activeWindZones.Clear();
+    }
+
+    private void OnDestroy()
+    {
+        if (muzzleFlashSprite != null) Destroy(muzzleFlashSprite);
+        if (muzzleFlashTex != null) Destroy(muzzleFlashTex);
     }
 
     public void CancelDash()
@@ -376,7 +431,11 @@ public class PlayerController : MonoBehaviour
         }
 
         if (fireTimer > 0f) fireTimer -= Time.deltaTime;
-        if (windClearTimer > 0f)
+        if (activeWindZones.Count > 0)
+        {
+            RecalculateWindFromZones();
+        }
+        else if (windClearTimer > 0f)
         {
             windClearTimer -= Time.deltaTime;
             if (windClearTimer <= 0f) activeWindForce = Vector2.zero;
@@ -420,7 +479,7 @@ public class PlayerController : MonoBehaviour
         Collider2D[] hits = Physics2D.OverlapBoxAll(checkPos, groundCheckSize, 0f, groundLayer);
 
         bool groundedNow = false;
-        if (jumpLockoutTimer <= 0f && rb.linearVelocity.y <= 0.5f)
+        if (jumpLockoutTimer <= 0f)
         {
             for (int i = 0; i < hits.Length; i++)
             {
@@ -433,8 +492,12 @@ public class PlayerController : MonoBehaviour
             }
         }
         isGrounded = groundedNow;
+        if (isGrounded)
+        {
+            ignoreLowJumpGravity = false;
+        }
 
-        if (isGrounded && !wasGrounded && rb.linearVelocity.y <= 0.5f && spawnSilenceTimer <= 0f && airTime >= 0.12f)
+        if (isGrounded && !wasGrounded && rb.linearVelocity.y <= 3.5f && spawnSilenceTimer <= 0f && airTime >= 0.12f)
         {
             ApplySquash(1.15f, 0.85f);
             if (ParticleFXManager.Instance != null)
@@ -581,7 +644,9 @@ public class PlayerController : MonoBehaviour
             }
         }
         tex.Apply();
-        muzzleFlashRenderer.sprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+        muzzleFlashTex = tex;
+        muzzleFlashSprite = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 64f);
+        muzzleFlashRenderer.sprite = muzzleFlashSprite;
     }
 
     public void FireBlaster(bool aimAtMouse = false, Vector2? explicitDir = null)
@@ -715,10 +780,11 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        // Level 3 Propeller Flight: Only activates near apex or while descending (vy <= 2.2) so normal & double jumps NEVER brake!
-        if (canFly && !isGrounded && airTime >= 0.20f && rb.linearVelocity.y <= 2.2f && IsJumpHeld() && flightFuel > 0.02f)
+        // Level 3 Propeller Flight: Only waits until near apex/descent (vy <= 2.2) to engage, then lifts smoothly to full flightLiftSpeed while held!
+        if (canFly && !isGrounded && airTime >= 0.20f && (isFlying || rb.linearVelocity.y <= 2.2f) && IsJumpHeld() && flightFuel > 0.02f)
         {
             isFlying = true;
+            ignoreLowJumpGravity = false;
             flightFuel = Mathf.Max(0f, flightFuel - Time.fixedDeltaTime);
             float liftY = Mathf.MoveTowards(rb.linearVelocity.y, flightLiftSpeed, 42f * Time.fixedDeltaTime);
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, liftY);
@@ -738,11 +804,16 @@ public class PlayerController : MonoBehaviour
         }
 
         isFlying = false;
+        if (rb.linearVelocity.y <= 0f)
+        {
+            ignoreLowJumpGravity = false;
+        }
+
         if (rb.linearVelocity.y < 0f)
         {
             rb.linearVelocity += Vector2.up * Physics2D.gravity.y * (fallMultiplier - 1f) * Time.fixedDeltaTime;
         }
-        else if (rb.linearVelocity.y > 0f && !IsJumpHeld())
+        else if (rb.linearVelocity.y > 0f && !IsJumpHeld() && !ignoreLowJumpGravity)
         {
             rb.linearVelocity += Vector2.up * Physics2D.gravity.y * (lowJumpMultiplier - 1f) * Time.fixedDeltaTime;
         }
@@ -755,7 +826,11 @@ public class PlayerController : MonoBehaviour
         {
             return Keyboard.current.spaceKey.isPressed || Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed;
         }
+#if ENABLE_LEGACY_INPUT_MANAGER
         return Input.GetButton("Jump") || Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
+#else
+        return false;
+#endif
     }
 
     private void ApplySquash(float xMult, float yMult)
@@ -977,10 +1052,18 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    public void Bounce(float bounceForce = 11f)
+    public void Bounce(float bounceForce = 11f, bool fromPad = false)
     {
+        isDashing = false;
+        dashTimer = 0f;
+        isGrounded = false;
+        coyoteCounter = 0f;
+        jumpBufferCounter = 0f;
+        jumpLockoutTimer = fromPad ? 0.18f : 0.14f;
+        ignoreLowJumpGravity = fromPad;
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, bounceForce);
         airDashesUsed = 0;
+        hasDoubleJumped = false;
         ApplySquash(0.88f, 1.15f);
     }
 
@@ -991,10 +1074,14 @@ public class PlayerController : MonoBehaviour
     public void BounceAway(Vector2 launchVelocity, float controlLockDuration = 0.30f)
     {
         isDashing = false;
+        dashTimer = 0f;
+        ignoreLowJumpGravity = true;
         rb.linearVelocity = launchVelocity;
         bounceLockTimer = controlLockDuration;
         jumpLockoutTimer = 0.18f;
         isGrounded = false;
+        coyoteCounter = 0f;
+        jumpBufferCounter = 0f;
         airDashesUsed = 0;
         hasDoubleJumped = false;
         if (canFly) flightFuel = Mathf.Min(maxFlightFuel, flightFuel + 0.9f);
@@ -1009,11 +1096,19 @@ public class PlayerController : MonoBehaviour
     {
         StopAllCoroutines();
         transform.position = position;
-        rb.linearVelocity = Vector2.zero;
+        if (rb != null)
+        {
+            rb.bodyType = RigidbodyType2D.Dynamic;
+            rb.gravityScale = initialGravityScale;
+            rb.constraints = initialConstraints;
+            rb.linearVelocity = Vector2.zero;
+        }
         isDashing = false;
+        dashTimer = 0f;
         isHurt = false;
         isFlying = false;
         isPlayingFinalDeath = false;
+        ignoreLowJumpGravity = false;
         flightFuel = maxFlightFuel;
         airDashesUsed = 0;
         hasDoubleJumped = false;
@@ -1022,12 +1117,15 @@ public class PlayerController : MonoBehaviour
         dashCooldownCounter = 0f;
         coyoteCounter = 0f;
         jumpBufferCounter = 0f;
+        activeWindZones.Clear();
         activeWindForce = Vector2.zero;
         windClearTimer = 0f;
         wasGrounded = true;
         spawnSilenceTimer = 0.45f;
         airTime = 0f;
         if (animator != null) animator.enabled = true;
+        if (spriteRenderer != null) spriteRenderer.color = Color.white;
+        if (UIManager.Instance != null) UIManager.Instance.SetDeathFade(0f);
         if (visualTransform != null && visualTransform != transform)
         {
             visualTransform.localScale = baseVisualScale;

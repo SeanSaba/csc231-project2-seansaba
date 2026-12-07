@@ -55,6 +55,7 @@ public class ParticleFXManager : MonoBehaviour
         Shader particleShader = Shader.Find("Sprites/Default");
         if (particleShader == null) particleShader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
         if (particleShader == null) particleShader = Shader.Find("Particles/Standard Unlit");
+        if (particleShader == null) return;
 
         dustMat = new Material(particleShader);
         if (dustTexture != null) dustMat.mainTexture = dustTexture;
@@ -63,6 +64,23 @@ public class ParticleFXManager : MonoBehaviour
         if (sparkleTexture != null) sparkleMat.mainTexture = sparkleTexture;
 
         trailMat = new Material(particleShader);
+    }
+
+    private void OnDestroy()
+    {
+        if (dustMat != null) Destroy(dustMat);
+        if (sparkleMat != null) Destroy(sparkleMat);
+        if (trailMat != null) Destroy(trailMat);
+        if (Instance == this) Instance = null;
+    }
+
+    private static void TriggerBurst(ParticleSystem ps, Vector3 position)
+    {
+        if (ps == null) return;
+        ps.transform.position = position;
+        // StopEmitting preserves existing world-space particles while guaranteeing immediate re-emission on rapid bursts!
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        ps.Play();
     }
 
     private void CreateAllParticleSystems()
@@ -364,27 +382,12 @@ public class ParticleFXManager : MonoBehaviour
         rot.z = new ParticleSystem.MinMaxCurve(-angularSpeed * Mathf.Deg2Rad, angularSpeed * Mathf.Deg2Rad);
     }
 
-    public void PlayLandingDust(Vector3 position)
-    {
-        if (landingDustPS != null)
-        {
-            landingDustPS.transform.position = position;
-            landingDustPS.Play();
-        }
-    }
+    public void PlayLandingDust(Vector3 position) => TriggerBurst(landingDustPS, position);
 
     public void PlayJumpDust(Vector3 position)
     {
-        if (landingDustPS != null)
-        {
-            landingDustPS.transform.position = position;
-            landingDustPS.Play();
-        }
-        if (jumpThrusterPS != null)
-        {
-            jumpThrusterPS.transform.position = position + Vector3.up * 0.25f;
-            jumpThrusterPS.Play();
-        }
+        TriggerBurst(landingDustPS, position);
+        TriggerBurst(jumpThrusterPS, position + Vector3.up * 0.25f);
     }
 
     public void EmitFootstepDust(Vector3 position)
@@ -405,14 +408,7 @@ public class ParticleFXManager : MonoBehaviour
         }
     }
 
-    public void PlayDashEffect(Vector3 position, int direction)
-    {
-        if (dashPS != null)
-        {
-            dashPS.transform.position = position;
-            dashPS.Play();
-        }
-    }
+    public void PlayDashEffect(Vector3 position, int direction) => TriggerBurst(dashPS, position);
 
     public void EmitDashTrail(Vector3 position)
     {
@@ -423,22 +419,11 @@ public class ParticleFXManager : MonoBehaviour
         }
     }
 
-    public void PlaySparklePickup(Vector3 position)
-    {
-        if (sparklePickupPS != null)
-        {
-            sparklePickupPS.transform.position = position;
-            sparklePickupPS.Play();
-        }
-    }
+    public void PlaySparklePickup(Vector3 position) => TriggerBurst(sparklePickupPS, position);
 
     public void PlayEnemyDefeated(Vector3 position)
     {
-        if (enemyDefeatedPS != null)
-        {
-            enemyDefeatedPS.transform.position = position;
-            enemyDefeatedPS.Play();
-        }
+        TriggerBurst(enemyDefeatedPS, position);
         if (rubbleBurstPS != null)
         {
             rubbleBurstPS.transform.position = position;
@@ -446,41 +431,13 @@ public class ParticleFXManager : MonoBehaviour
         }
     }
 
-    public void PlayDeathBurst(Vector3 position)
-    {
-        if (deathBurstPS != null)
-        {
-            deathBurstPS.transform.position = position;
-            deathBurstPS.Play();
-        }
-    }
+    public void PlayDeathBurst(Vector3 position) => TriggerBurst(deathBurstPS, position);
 
-    public void PlayVictoryBurst(Vector3 position)
-    {
-        if (victoryBurstPS != null)
-        {
-            victoryBurstPS.transform.position = position;
-            victoryBurstPS.Play();
-        }
-    }
+    public void PlayVictoryBurst(Vector3 position) => TriggerBurst(victoryBurstPS, position);
 
-    public void PlaySpikeTelegraph(Vector3 position)
-    {
-        if (spikeTelegraphPS != null)
-        {
-            spikeTelegraphPS.transform.position = position;
-            spikeTelegraphPS.Play();
-        }
-    }
+    public void PlaySpikeTelegraph(Vector3 position) => TriggerBurst(spikeTelegraphPS, position);
 
-    public void PlaySpikeErupt(Vector3 position)
-    {
-        if (spikeEruptPS != null)
-        {
-            spikeEruptPS.transform.position = position;
-            spikeEruptPS.Play();
-        }
-    }
+    public void PlaySpikeErupt(Vector3 position) => TriggerBurst(spikeEruptPS, position);
 
     public void EmitRubbleDust(Vector3 position)
     {
@@ -491,64 +448,21 @@ public class ParticleFXManager : MonoBehaviour
         }
     }
 
-    public void PlayPlatformCollapse(Vector3 position)
-    {
-        if (rubbleBurstPS != null)
-        {
-            rubbleBurstPS.transform.position = position;
-            rubbleBurstPS.Play();
-        }
-    }
+    public void PlayPlatformCollapse(Vector3 position) => TriggerBurst(rubbleBurstPS, position);
 
-    public void PlayAcidSplash(Vector3 position)
-    {
-        if (acidSplashPS != null)
-        {
-            acidSplashPS.transform.position = position;
-            acidSplashPS.Play();
-        }
-    }
+    public void PlayAcidSplash(Vector3 position) => TriggerBurst(acidSplashPS, position);
 
     public void PlayStalactiteShatter(Vector3 position)
     {
-        if (rubbleBurstPS != null)
-        {
-            rubbleBurstPS.transform.position = position;
-            rubbleBurstPS.Play();
-        }
-        if (acidSplashPS != null)
-        {
-            acidSplashPS.transform.position = position;
-            acidSplashPS.Play();
-        }
+        TriggerBurst(rubbleBurstPS, position);
+        TriggerBurst(acidSplashPS, position);
     }
 
-    public void PlayPortalOpenBurst(Vector3 position)
-    {
-        if (portalOpenBurstPS != null)
-        {
-            portalOpenBurstPS.transform.position = position;
-            portalOpenBurstPS.Play();
-        }
-    }
+    public void PlayPortalOpenBurst(Vector3 position) => TriggerBurst(portalOpenBurstPS, position);
 
-    public void PlayPortalCloseImplosion(Vector3 position)
-    {
-        if (portalCloseImplosionPS != null)
-        {
-            portalCloseImplosionPS.transform.position = position;
-            portalCloseImplosionPS.Play();
-        }
-    }
+    public void PlayPortalCloseImplosion(Vector3 position) => TriggerBurst(portalCloseImplosionPS, position);
 
-    public void PlayDoubleJumpBurst(Vector3 position)
-    {
-        if (doubleJumpBurstPS != null)
-        {
-            doubleJumpBurstPS.transform.position = position;
-            doubleJumpBurstPS.Play();
-        }
-    }
+    public void PlayDoubleJumpBurst(Vector3 position) => TriggerBurst(doubleJumpBurstPS, position);
 
     public void EmitBossEmber(Vector3 position)
     {
@@ -559,21 +473,7 @@ public class ParticleFXManager : MonoBehaviour
         }
     }
 
-    public void PlayBossProjectileHit(Vector3 position)
-    {
-        if (bossEmberPS != null)
-        {
-            bossEmberPS.transform.position = position;
-            bossEmberPS.Play();
-        }
-    }
+    public void PlayBossProjectileHit(Vector3 position) => TriggerBurst(bossEmberPS, position);
 
-    public void PlayBossAngryRoar(Vector3 position)
-    {
-        if (bossRoarPS != null)
-        {
-            bossRoarPS.transform.position = position;
-            bossRoarPS.Play();
-        }
-    }
+    public void PlayBossAngryRoar(Vector3 position) => TriggerBurst(bossRoarPS, position);
 }

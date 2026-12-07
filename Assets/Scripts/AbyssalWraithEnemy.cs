@@ -56,6 +56,7 @@ public class AbyssalWraithEnemy : MonoBehaviour
     {
         homePos = transform.position;
         hpBar = EnemyHealthBar.AttachTo(transform, new Vector3(0f, 1.15f, 0f), 1.05f);
+        if (currentHealth < maxHealth && hpBar != null) hpBar.SetHealth(currentHealth, maxHealth);
         if (linkedReturnPortal != null) linkedReturnPortal.RegisterChamberEnemy(this);
     }
 
@@ -121,6 +122,12 @@ public class AbyssalWraithEnemy : MonoBehaviour
         if (AudioManager.Instance != null) AudioManager.Instance.PlayZombieHordeSound();
         yield return new WaitForSeconds(0.38f);
         if (isDefeated) yield break;
+        if (GameManager.Instance != null && GameManager.Instance.IsGameOver)
+        {
+            if (spriteRenderer != null) spriteRenderer.color = Color.white;
+            isDiving = false;
+            yield break;
+        }
 
         // Swoop diagonally toward Kip's snapshot position!
         if (frames != null && frames.Length >= 3 && spriteRenderer != null)
@@ -132,6 +139,7 @@ public class AbyssalWraithEnemy : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < 0.72f && !isDefeated)
         {
+            if (GameManager.Instance != null && GameManager.Instance.IsGameOver) break;
             Vector3 next = transform.position + diveDir * (diveSpeed * Time.deltaTime);
             next.x = Mathf.Clamp(next.x, boundsMin.x, boundsMax.x);
             next.y = Mathf.Clamp(next.y, boundsMin.y, boundsMax.y);
@@ -177,9 +185,11 @@ public class AbyssalWraithEnemy : MonoBehaviour
 
         if (pc != null && pc.IsDashing) { Die(); return; }
 
+        Bounds myBounds = GetComponent<Collider2D>().bounds;
+        Rigidbody2D prb = collision.attachedRigidbody;
         float playerBottom = collision.bounds.min.y;
-        float myTop = GetComponent<Collider2D>().bounds.max.y;
-        if (playerBottom >= myTop - 0.30f && pc != null)
+        float stompLine = myBounds.center.y + myBounds.extents.y * 0.15f;
+        if (playerBottom >= stompLine && (prb == null || prb.linearVelocity.y <= 1.0f) && pc != null)
         {
             pc.Bounce(12f);
             Die();

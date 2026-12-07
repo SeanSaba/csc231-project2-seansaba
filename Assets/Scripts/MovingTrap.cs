@@ -36,13 +36,21 @@ public class MovingTrap : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag("Player"))
+        TryDamage(collision);
+    }
+
+    private void OnTriggerStay2D(Collider2D collision)
+    {
+        TryDamage(collision);
+    }
+
+    private void TryDamage(Collider2D collision)
+    {
+        if (!collision.CompareTag("Player")) return;
+        var health = collision.GetComponent<PlayerHealth>();
+        if (health != null)
         {
-            var health = collision.GetComponent<PlayerHealth>();
-            if (health != null)
-            {
-                health.TakeDamage(damage, transform.position);
-            }
+            health.TakeDamage(damage, transform.position);
         }
     }
 

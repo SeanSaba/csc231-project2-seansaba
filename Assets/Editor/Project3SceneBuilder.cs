@@ -1155,10 +1155,10 @@ public static class Project3SceneBuilder
                 highFloorList.Add(new Vector3(fx, topY, width * 0.5f));
             };
 
-            // Mid-Tier Elevated Floors (+2.9 units above ground — crisp normal jump!)
-            addGroundedTierFloor(chCenterX - 9.8f, chFloorY + 2.9f, 6.8f, "RiftFloor_MidLeft");
-            addGroundedTierFloor(chCenterX,        chFloorY + 2.9f, 6.8f, "RiftFloor_MidCenter");
-            addGroundedTierFloor(chCenterX + 9.8f, chFloorY + 2.9f, 6.8f, "RiftFloor_MidRight");
+            // Mid-Tier Elevated Floors (+2.9 units above ground — crisp normal jump, with clear open launch corridors above both Bounce Pads at +-13.8!)
+            addGroundedTierFloor(chCenterX - 8.8f, chFloorY + 2.9f, 5.4f, "RiftFloor_MidLeft");
+            addGroundedTierFloor(chCenterX,        chFloorY + 2.9f, 6.2f, "RiftFloor_MidCenter");
+            addGroundedTierFloor(chCenterX + 8.8f, chFloorY + 2.9f, 5.4f, "RiftFloor_MidRight");
 
             // Upper-Tier High Floors (+5.75 units above ground — jump from mid-tier or launch from Bounce Pads!)
             addGroundedTierFloor(chCenterX - 5.0f, chFloorY + 5.75f, 6.4f, "RiftFloor_UpperLeft");

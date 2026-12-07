@@ -36,7 +36,7 @@ public class BouncePad : MonoBehaviour
         if (pc == null) return;
 
         cooldown = 0.25f;
-        pc.Bounce(launchVelocityY);
+        pc.Bounce(launchVelocityY, true);
         transform.localScale = new Vector3(baseScale.x * 1.28f, baseScale.y * 0.65f, baseScale.z);
 
         if (AudioManager.Instance != null) AudioManager.Instance.PlayJumpSound();

@@ -106,6 +106,7 @@ public class UIManager : MonoBehaviour
     private GameObject riftTimerBanner;
     private Text riftTimerText;
     private Text levelTagText;
+    private Coroutine bossIntroCoroutine;
     private Coroutine zombieRiftBannerCoroutine;
     private bool hasSetLevelTag;
 
@@ -178,11 +179,14 @@ public class UIManager : MonoBehaviour
             }
             if (cachedPlayer != null && dashBarFill != null)
             {
+                bool groundCooldownOnly = cachedPlayer.IsGrounded || cachedPlayer.RemainingAirDashes >= cachedPlayer.MaxAirDashes;
                 bool hasDashReady = cachedPlayer.CanDoubleDash
-                    ? (cachedPlayer.RemainingAirDashes > 0)
+                    ? (groundCooldownOnly ? cachedPlayer.DashCooldownProgress >= 0.99f : cachedPlayer.RemainingAirDashes > 0)
                     : (cachedPlayer.DashCooldownProgress >= 0.99f);
                 float prog = cachedPlayer.CanDoubleDash
-                    ? (cachedPlayer.RemainingAirDashes >= 2 ? 1f : (cachedPlayer.RemainingAirDashes == 1 ? 0.55f + cachedPlayer.DashCooldownProgress * 0.45f : cachedPlayer.DashCooldownProgress))
+                    ? (groundCooldownOnly
+                        ? cachedPlayer.DashCooldownProgress
+                        : (cachedPlayer.RemainingAirDashes == 1 ? 0.55f + cachedPlayer.DashCooldownProgress * 0.45f : cachedPlayer.DashCooldownProgress))
                     : cachedPlayer.DashCooldownProgress;
                 dashBarFill.fillAmount = prog;
                 dashBarFill.color = hasDashReady ? new Color(0.12f, 0.96f, 1f) : new Color(0.18f, 0.54f, 0.80f);
@@ -512,6 +516,8 @@ public class UIManager : MonoBehaviour
         bossIntroBanner = CreateOrnatePanel("BossIntroBanner", hudRoot.transform, bossFrameSpr, Color.white, 1.9f,
             new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 24f), new Vector2(780f, 220f), new Vector2(0.5f, 0.5f));
         bossIntroGroup = bossIntroBanner.AddComponent<CanvasGroup>();
+        bossIntroGroup.blocksRaycasts = false;
+        bossIntroGroup.interactable = false;
         bossIntroTitleText = CreateOutlinedText("BossIntroTitle", bossIntroBanner.transform, "FINAL BOSS", 48, FontStyle.Bold, goldAccent, TextAnchor.MiddleCenter,
             new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -34f), new Vector2(-120f, 64f), new Vector2(0.5f, 1f), 3f);
         bossIntroTitleText.resizeTextForBestFit = true;
@@ -538,6 +544,18 @@ public class UIManager : MonoBehaviour
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(760f, 44f), new Vector2(0.5f, 0f));
         CreateOutlinedText("ControlsHint", botPanel.transform, "CONTROLS: [A/D] Move  |  [SPACE] Jump/Fly  |  [SHIFT/J] Dash  |  [F/Click] Blaster  |  [ESC] Pause",
             13, FontStyle.Bold, new Color(0.92f, 0.96f, 1f), TextAnchor.MiddleCenter, new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, new Vector2(-92f, -6f), new Vector2(0.5f, 0.5f));
+
+        // Ensure NO non-interactive HUD graphic or banner ever swallows Mouse Left-Click Aether Blaster shots!
+        Graphic[] hudGraphics = hudRoot.GetComponentsInChildren<Graphic>(true);
+        for (int g = 0; g < hudGraphics.Length; g++)
+        {
+            if (hudGraphics[g] != null) hudGraphics[g].raycastTarget = false;
+        }
+        Graphic[] deathGraphics = finalDeathBanner.GetComponentsInChildren<Graphic>(true);
+        for (int g = 0; g < deathGraphics.Length; g++)
+        {
+            if (deathGraphics[g] != null) deathGraphics[g].raycastTarget = false;
+        }
 
         // ================= TITLE SCREEN (Full Bespoke Generated Key-Art Backdrop + Ornate Steampunk Frame!) =================
         titlePanel = CreateUIObject("TitleOverlay", root);
@@ -584,7 +602,8 @@ public class UIManager : MonoBehaviour
 
         titleMusicSlider = CreateSeparatedVolumeSlider(tBox.transform, "MUSIC:", new Vector2(0f, -72f), true);
         titleSfxSlider   = CreateSeparatedVolumeSlider(tBox.transform, "SFX:",   new Vector2(0f, -112f), false);
-        titleMuteBtnText = CreateSteampunkButton("TitleMuteBtn", tBox.transform, "MUTE AUDIO", new Vector2(0f, -162f), new Vector2(330f, 44f), ToggleAudioMute);
+        string initialMuteLabel = SaveManager.IsMuted ? "UNMUTE AUDIO" : "MUTE AUDIO";
+        titleMuteBtnText = CreateSteampunkButton("TitleMuteBtn", tBox.transform, initialMuteLabel, new Vector2(0f, -162f), new Vector2(330f, 44f), ToggleAudioMute);
         CreateSteampunkButton("TitleQuitBtn", tBox.transform, "WORLD MAP", new Vector2(0f, -214f), new Vector2(330f, 44f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.ReturnToWorldMap(true);
@@ -618,7 +637,7 @@ public class UIManager : MonoBehaviour
                 pauseFullscreenBtnText.text = !Screen.fullScreen ? "DISPLAY: FULLSCREEN [F11]" : "DISPLAY: WINDOWED [F11]";
             }
         });
-        pauseMuteBtnText = CreateSteampunkButton("PauseMuteBtn", pBox.transform, "MUTE AUDIO", new Vector2(0f, -76f), new Vector2(330f, 44f), ToggleAudioMute);
+        pauseMuteBtnText = CreateSteampunkButton("PauseMuteBtn", pBox.transform, SaveManager.IsMuted ? "UNMUTE AUDIO" : "MUTE AUDIO", new Vector2(0f, -76f), new Vector2(330f, 44f), ToggleAudioMute);
         CreateSteampunkButton("PauseMapBtn", pBox.transform, "WORLD MAP", new Vector2(0f, -128f), new Vector2(330f, 44f), () =>
         {
             if (GameManager.Instance != null) GameManager.Instance.ReturnToWorldMap(true);
@@ -682,10 +701,15 @@ public class UIManager : MonoBehaviour
         if (AudioManager.Instance != null)
         {
             AudioManager.Instance.ToggleMute();
-            string txt = AudioManager.Instance.IsMuted ? "UNMUTE AUDIO" : "MUTE AUDIO";
-            if (titleMuteBtnText != null) titleMuteBtnText.text = txt;
-            if (pauseMuteBtnText != null) pauseMuteBtnText.text = txt;
         }
+        else
+        {
+            SaveManager.IsMuted = !SaveManager.IsMuted;
+        }
+        bool mutedNow = (AudioManager.Instance != null) ? AudioManager.Instance.IsMuted : SaveManager.IsMuted;
+        string txt = mutedNow ? "UNMUTE AUDIO" : "MUTE AUDIO";
+        if (titleMuteBtnText != null) titleMuteBtnText.text = txt;
+        if (pauseMuteBtnText != null) pauseMuteBtnText.text = txt;
     }
 
     private void RefreshPanelVisibility()
@@ -829,8 +853,16 @@ public class UIManager : MonoBehaviour
         RefreshPanelVisibility();
     }
 
+    private void StopCenterBannerCoroutines()
+    {
+        if (bossIntroCoroutine != null) { StopCoroutine(bossIntroCoroutine); bossIntroCoroutine = null; }
+        if (zombieRiftBannerCoroutine != null) { StopCoroutine(zombieRiftBannerCoroutine); zombieRiftBannerCoroutine = null; }
+        isBossIntroActive = false;
+    }
+
     public void ShowFinalDeathBanner(string title, string subtitle)
     {
+        StopCenterBannerCoroutines();
         if (tutorialBanner != null) tutorialBanner.SetActive(false);
         if (toastBanner != null) toastBanner.SetActive(false);
         if (bossHealthPanel != null) bossHealthPanel.SetActive(false);
@@ -894,7 +926,8 @@ public class UIManager : MonoBehaviour
     public void PlayBossIntroBanner(string title, string subtitle)
     {
         if (bossIntroBanner == null) return;
-        StartCoroutine(BossIntroBannerRoutine(title, subtitle));
+        StopCenterBannerCoroutines();
+        bossIntroCoroutine = StartCoroutine(BossIntroBannerRoutine(title, subtitle));
     }
 
     private IEnumerator BossIntroBannerRoutine(string title, string subtitle)
@@ -903,8 +936,18 @@ public class UIManager : MonoBehaviour
         if (tutorialBanner != null) tutorialBanner.SetActive(false);
         if (toastBanner != null) toastBanner.SetActive(false);
 
-        if (bossIntroTitleText != null) bossIntroTitleText.text = title;
-        if (bossIntroSubText != null) bossIntroSubText.text = subtitle;
+        if (bossIntroTitleText != null)
+        {
+            bossIntroTitleText.text = title;
+            bossIntroTitleText.resizeTextMaxSize = 52;
+            bossIntroTitleText.color = new Color(1f, 0.85f, 0.32f);
+        }
+        if (bossIntroSubText != null)
+        {
+            bossIntroSubText.text = subtitle;
+            bossIntroSubText.resizeTextMaxSize = 44;
+            bossIntroSubText.color = new Color(1f, 0.22f, 0.16f);
+        }
         bossIntroBanner.SetActive(true);
 
         RectTransform rt = bossIntroBanner.GetComponent<RectTransform>();
@@ -937,12 +980,13 @@ public class UIManager : MonoBehaviour
 
         bossIntroBanner.SetActive(false);
         isBossIntroActive = false;
+        bossIntroCoroutine = null;
     }
 
     public void ShowZombieRiftIntroBanner(string title = "ZOMBIES ARE COMING", string subtitle = "SURVIVE 30s & CLEAR ALL FLOORS!")
     {
         if (bossIntroBanner == null) return;
-        if (zombieRiftBannerCoroutine != null) StopCoroutine(zombieRiftBannerCoroutine);
+        StopCenterBannerCoroutines();
         zombieRiftBannerCoroutine = StartCoroutine(ZombieRiftBannerRoutine(title, subtitle));
     }
 
@@ -990,10 +1034,19 @@ public class UIManager : MonoBehaviour
             yield return null;
         }
 
-        // Restore Boss Banner default colors for Boss Intro later!
-        if (bossIntroTitleText != null) bossIntroTitleText.color = new Color(1f, 0.85f, 0.32f);
-        if (bossIntroSubText != null) bossIntroSubText.color = new Color(1f, 0.22f, 0.16f);
+        // Restore Boss Banner default colors & sizes for Boss Intro later!
+        if (bossIntroTitleText != null)
+        {
+            bossIntroTitleText.resizeTextMaxSize = 52;
+            bossIntroTitleText.color = new Color(1f, 0.85f, 0.32f);
+        }
+        if (bossIntroSubText != null)
+        {
+            bossIntroSubText.resizeTextMaxSize = 44;
+            bossIntroSubText.color = new Color(1f, 0.22f, 0.16f);
+        }
         bossIntroBanner.SetActive(false);
+        zombieRiftBannerCoroutine = null;
     }
 
     public void UpdateOrangeGemUI(int collected, int total)
@@ -1085,12 +1138,12 @@ public class UIManager : MonoBehaviour
 
     public void ResetBossAtmosphere()
     {
+        StopCenterBannerCoroutines();
         bossStepVignettePulse = 0f;
         if (bossDarknessImage != null) bossDarknessImage.color = new Color(0.015f, 0.008f, 0.045f, 0f);
         if (bossLightningImage != null) bossLightningImage.color = new Color(0.70f, 0.78f, 1f, 0f);
         HideBossHealthUI();
         if (bossIntroBanner != null) bossIntroBanner.SetActive(false);
-        isBossIntroActive = false;
     }
 
     // ================= BESPOKE UGUI HELPER BUILDERS =================

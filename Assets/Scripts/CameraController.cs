@@ -75,6 +75,8 @@ public class CameraController : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (Time.deltaTime <= 0f || (GameManager.Instance != null && GameManager.Instance.IsGamePaused)) return;
+
         if (target == null)
         {
             var player = GameObject.FindGameObjectWithTag("Player");
@@ -174,5 +176,6 @@ public class CameraController : MonoBehaviour
     public void SetTarget(Transform newTarget)
     {
         target = newTarget;
+        targetRb = newTarget != null ? newTarget.GetComponent<Rigidbody2D>() : null;
     }
 }

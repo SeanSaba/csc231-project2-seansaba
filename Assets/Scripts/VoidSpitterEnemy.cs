@@ -27,6 +27,7 @@ public class VoidSpitterEnemy : MonoBehaviour
     private int moveDir = -1;
     private float fireTimer;
     private float animTimer;
+    private float stompHitCooldown;
     private Transform playerTransform;
     private EnemyHealthBar hpBar;
     private Action onDefeatedCallback;
@@ -55,6 +56,7 @@ public class VoidSpitterEnemy : MonoBehaviour
     private void Start()
     {
         hpBar = EnemyHealthBar.AttachTo(transform, new Vector3(0f, 1.38f, 0f), 1.2f);
+        if (currentHealth < maxHealth && hpBar != null) hpBar.SetHealth(currentHealth, maxHealth);
         if (linkedReturnPortal != null) linkedReturnPortal.RegisterChamberEnemy(this);
     }
 
@@ -62,6 +64,7 @@ public class VoidSpitterEnemy : MonoBehaviour
     {
         if (isDefeated) return;
         if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver)) return;
+        if (stompHitCooldown > 0f) stompHitCooldown -= Time.deltaTime;
 
         if (playerTransform == null)
         {
@@ -118,6 +121,12 @@ public class VoidSpitterEnemy : MonoBehaviour
         }
         yield return new WaitForSeconds(0.42f);
         if (isDefeated) yield break;
+        if (GameManager.Instance != null && GameManager.Instance.IsGameOver)
+        {
+            if (spriteRenderer != null) spriteRenderer.color = Color.white;
+            isAttacking = false;
+            yield break;
+        }
 
         // Frame 2: Spit toxic orb at Kip!
         if (frames != null && frames.Length >= 3 && spriteRenderer != null)
@@ -180,10 +189,15 @@ public class VoidSpitterEnemy : MonoBehaviour
 
         if (pc != null && pc.IsDashing) { Die(); return; }
 
+        if (stompHitCooldown > 0f) return;
+
+        Bounds myBounds = GetComponent<Collider2D>().bounds;
+        Rigidbody2D prb = collision.attachedRigidbody;
         float playerBottom = collision.bounds.min.y;
-        float myTop = GetComponent<Collider2D>().bounds.max.y;
-        if (playerBottom >= myTop - 0.32f && pc != null)
+        float stompLine = myBounds.center.y + myBounds.extents.y * 0.15f;
+        if (playerBottom >= stompLine && (prb == null || prb.linearVelocity.y <= 1.0f) && pc != null)
         {
+            stompHitCooldown = 0.25f;
             pc.Bounce(11.5f);
             TakeBulletDamage(2, new Vector2(transform.position.x - collision.transform.position.x, 0f));
         }

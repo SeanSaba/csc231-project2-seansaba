@@ -35,6 +35,7 @@ public class PlayerHealth : MonoBehaviour
     public void TakeDamage(int amount, Vector2 sourcePosition)
     {
         if (isInvincible || currentHealth <= 0) return;
+        if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver || GameManager.Instance.IsLevelComplete)) return;
 
         currentHealth -= amount;
         if (currentHealth < 0) currentHealth = 0;
@@ -74,6 +75,7 @@ public class PlayerHealth : MonoBehaviour
     public void InstantKill()
     {
         if (currentHealth <= 0) return;
+        if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver || GameManager.Instance.IsLevelComplete)) return;
         currentHealth = 0;
         if (UIManager.Instance != null)
         {
@@ -101,6 +103,7 @@ public class PlayerHealth : MonoBehaviour
 
     public void Heal(int amount)
     {
+        if (currentHealth <= 0) return;
         currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
         if (UIManager.Instance != null)
         {
@@ -112,6 +115,9 @@ public class PlayerHealth : MonoBehaviour
     {
         StopAllCoroutines();
         RiftPortal.AbortAllActiveChallenges();
+        MovingPlatform.DetachAllPlayers();
+        CrumblingPlatform.ResetAllImmediate();
+        FinalBoss.ResetAllOnPlayerRespawn();
         currentHealth = maxHealth;
         isInvincible = false;
         if (spriteRenderer != null)

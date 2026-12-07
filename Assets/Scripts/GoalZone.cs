@@ -15,6 +15,7 @@ public class GoalZone : MonoBehaviour
         Closed,
         Opening,
         Open,
+        ClosingIdle,
         ClosingForWin,
         Finished
     }
@@ -184,7 +185,9 @@ public class GoalZone : MonoBehaviour
         state = PortalState.Open;
 
         // If Kip dashed straight into the portal while it was finishing its opening sequence, trigger entry immediately
-        if (playerEnteredDuringOpen && playerTransform != null)
+        bool shouldEnter = playerEnteredDuringOpen;
+        playerEnteredDuringOpen = false;
+        if (shouldEnter && playerTransform != null && !(GameManager.Instance != null && GameManager.Instance.IsGameOver))
         {
             StartCoroutine(EnterAndClosePortalRoutine(playerTransform.gameObject));
         }
@@ -192,7 +195,8 @@ public class GoalZone : MonoBehaviour
 
     private IEnumerator CloseIdleRoutine()
     {
-        state = PortalState.Opening; // lock transitions while sealing
+        state = PortalState.ClosingIdle;
+        playerEnteredDuringOpen = false;
         StopPortalParticles();
 
         int count = (openingFrames != null) ? openingFrames.Length : 0;
@@ -219,9 +223,18 @@ public class GoalZone : MonoBehaviour
         TryEnterPortal(collision);
     }
 
+    private void OnTriggerExit2D(Collider2D collision)
+    {
+        if (collision.CompareTag("Player"))
+        {
+            playerEnteredDuringOpen = false;
+        }
+    }
+
     private void TryEnterPortal(Collider2D collision)
     {
-        if (state == PortalState.ClosingForWin || state == PortalState.Finished) return;
+        if (state == PortalState.ClosingForWin || state == PortalState.Finished || state == PortalState.ClosingIdle) return;
+        if (GameManager.Instance != null && GameManager.Instance.IsGameOver) return;
         if (!collision.CompareTag("Player")) return;
 
         if (lockedByBoss)

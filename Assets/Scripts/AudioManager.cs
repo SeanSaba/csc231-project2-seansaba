@@ -56,6 +56,8 @@ public class AudioManager : MonoBehaviour
     private bool isPeaceMusicActive = false;
     private Coroutine musicDuckRoutine;
     private Coroutine musicSwitchRoutine;
+    private AudioSource[] sfxPool;
+    private int sfxPoolIndex;
 
     public bool IsMuted => isMuted;
     public float MusicVolume => musicVolume;
@@ -95,6 +97,21 @@ public class AudioManager : MonoBehaviour
         sfxSource.priority = 32;
         sfxSource.mute = isMuted;
 
+        // Small round-robin SFX AudioSource pool so per-call pitch jitter never warps already-playing SFX!
+        sfxPool = new AudioSource[5];
+        sfxPool[0] = sfxSource;
+        for (int i = 1; i < sfxPool.Length; i++)
+        {
+            AudioSource src = gameObject.AddComponent<AudioSource>();
+            src.loop = false;
+            src.playOnAwake = false;
+            src.spatialBlend = 0f;
+            src.ignoreListenerPause = true;
+            src.priority = 32;
+            src.mute = isMuted;
+            sfxPool[i] = src;
+        }
+
         voiceSource.loop = false;
         voiceSource.playOnAwake = false;
         voiceSource.spatialBlend = 0f;
@@ -124,6 +141,7 @@ public class AudioManager : MonoBehaviour
 
     private void TryStartMusic()
     {
+        if (musicSwitchRoutine != null) return;
         AudioClip desiredMusic = (isPeaceMusicActive && musicPeaceLoopClip != null) ? musicPeaceLoopClip : musicLoopClip;
         if (desiredMusic == null || isMuted || musicSource.isPlaying) return;
 
@@ -166,9 +184,15 @@ public class AudioManager : MonoBehaviour
         {
             musicPeaceLoopClip.LoadAudioData();
         }
+        float waitLoad = 0f;
+        while (musicPeaceLoopClip.loadState == AudioDataLoadState.Loading && waitLoad < 1.5f)
+        {
+            waitLoad += Time.unscaledDeltaTime;
+            yield return null;
+        }
         musicSource.clip = musicPeaceLoopClip;
         musicSource.volume = 0f;
-        if (!isMuted) musicSource.Play();
+        if (!isMuted && musicPeaceLoopClip.loadState == AudioDataLoadState.Loaded) musicSource.Play();
 
         float fadeIn = 1.25f;
         elapsed = 0f;
@@ -275,20 +299,30 @@ public class AudioManager : MonoBehaviour
         musicDuckRoutine = null;
     }
 
+    private AudioSource NextSfxSource()
+    {
+        if (sfxPool == null || sfxPool.Length == 0) return sfxSource;
+        AudioSource src = sfxPool[sfxPoolIndex];
+        sfxPoolIndex = (sfxPoolIndex + 1) % sfxPool.Length;
+        return src != null ? src : sfxSource;
+    }
+
     private void PlaySFX(AudioClip clip, float volume = 1f, float pitch = 1f)
     {
         if (clip == null || isMuted) return;
         if (Time.unscaledTime < startupSilenceUntil) return;
         if (UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible) return;
-        sfxSource.pitch = pitch;
-        sfxSource.PlayOneShot(clip, volume * sfxVolume);
+        AudioSource src = NextSfxSource();
+        src.pitch = pitch;
+        src.PlayOneShot(clip, volume * sfxVolume);
     }
 
     private void PlaySFXUnblocked(AudioClip clip, float volume = 1f, float pitch = 1f)
     {
         if (clip == null || isMuted) return;
-        sfxSource.pitch = pitch;
-        sfxSource.PlayOneShot(clip, volume * sfxVolume);
+        AudioSource src = NextSfxSource();
+        src.pitch = pitch;
+        src.PlayOneShot(clip, volume * sfxVolume);
     }
 
     public void ToggleMute()
@@ -297,6 +331,13 @@ public class AudioManager : MonoBehaviour
         SaveManager.IsMuted = isMuted;
         musicSource.mute = isMuted;
         sfxSource.mute = isMuted;
+        if (sfxPool != null)
+        {
+            for (int i = 0; i < sfxPool.Length; i++)
+            {
+                if (sfxPool[i] != null) sfxPool[i].mute = isMuted;
+            }
+        }
         if (voiceSource != null) voiceSource.mute = isMuted;
     }
 

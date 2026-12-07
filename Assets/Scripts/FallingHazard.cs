@@ -13,6 +13,7 @@ public class FallingHazard : MonoBehaviour
     private Rigidbody2D rb;
     private SpriteRenderer sr;
     private Collider2D col;
+    private ParticleSystem[] childParticles;
     private Vector3 originPos;
     private bool hasTriggered;
     private bool isFalling;
@@ -23,6 +24,7 @@ public class FallingHazard : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         sr = GetComponent<SpriteRenderer>();
         col = GetComponent<Collider2D>();
+        childParticles = GetComponentsInChildren<ParticleSystem>(true);
         originPos = transform.position;
         rb.bodyType = RigidbodyType2D.Kinematic;
     }
@@ -35,10 +37,10 @@ public class FallingHazard : MonoBehaviour
 
     private void Update()
     {
-        if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
+        if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver)) return;
         if (isFalling && transform.position.y < originPos.y - 22f)
         {
-            StartCoroutine(ShatterAndRespawnRoutine());
+            StartCoroutine(ShatterAndRespawnRoutine(true));
             return;
         }
         if (hasTriggered) return;
@@ -67,12 +69,15 @@ public class FallingHazard : MonoBehaviour
         // Warning shake + falling ceiling pebbles
         while (elapsed < fallDelay)
         {
-            transform.position = originPos + (Vector3)Random.insideUnitCircle * 0.09f;
-            if (ParticleFXManager.Instance != null && Random.value < 0.35f)
+            if (Time.deltaTime > 0f && !(GameManager.Instance != null && GameManager.Instance.IsGamePaused))
             {
-                ParticleFXManager.Instance.EmitRubbleDust(originPos + Vector3.up * 0.35f);
+                transform.position = originPos + (Vector3)Random.insideUnitCircle * 0.09f;
+                if (ParticleFXManager.Instance != null && Random.value < 0.35f)
+                {
+                    ParticleFXManager.Instance.EmitRubbleDust(originPos + Vector3.up * 0.35f);
+                }
+                elapsed += Time.deltaTime;
             }
-            elapsed += Time.deltaTime;
             yield return null;
         }
 
@@ -93,29 +98,33 @@ public class FallingHazard : MonoBehaviour
             {
                 health.TakeDamage(damage, transform.position);
             }
-            StartCoroutine(ShatterAndRespawnRoutine());
+            StartCoroutine(ShatterAndRespawnRoutine(false));
         }
         else if (!collision.isTrigger)
         {
-            StartCoroutine(ShatterAndRespawnRoutine());
+            StartCoroutine(ShatterAndRespawnRoutine(false));
         }
     }
 
-    private IEnumerator ShatterAndRespawnRoutine()
+    private IEnumerator ShatterAndRespawnRoutine(bool silentAbyssDespawn)
     {
         isFalling = false;
         rb.bodyType = RigidbodyType2D.Kinematic;
         rb.linearVelocity = Vector2.zero;
         if (sr != null) sr.enabled = false;
         if (col != null) col.enabled = false;
+        SetChildParticlesActive(false);
 
-        if (ParticleFXManager.Instance != null)
+        if (!silentAbyssDespawn)
         {
-            ParticleFXManager.Instance.PlayStalactiteShatter(transform.position);
-        }
-        if (CameraController.Instance != null)
-        {
-            CameraController.Instance.Shake(0.12f, 0.14f);
+            if (ParticleFXManager.Instance != null)
+            {
+                ParticleFXManager.Instance.PlayStalactiteShatter(transform.position);
+            }
+            if (CameraController.Instance != null)
+            {
+                CameraController.Instance.Shake(0.12f, 0.14f);
+            }
         }
 
         yield return new WaitForSeconds(respawnDelay);
@@ -123,6 +132,18 @@ public class FallingHazard : MonoBehaviour
         transform.position = originPos;
         if (sr != null) sr.enabled = true;
         if (col != null) col.enabled = true;
+        SetChildParticlesActive(true);
         hasTriggered = false;
+    }
+
+    private void SetChildParticlesActive(bool active)
+    {
+        if (childParticles == null) return;
+        for (int i = 0; i < childParticles.Length; i++)
+        {
+            if (childParticles[i] == null) continue;
+            if (active) childParticles[i].Play();
+            else childParticles[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
     }
 }

@@ -1072,10 +1072,12 @@ public static class LevelBuilder
 
             string scenePath = "Assets/Scenes/Level1.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
-            EditorBuildSettings.scenes = new EditorBuildSettingsScene[]
+            var existingScenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            if (!existingScenes.Exists(s => s.path == scenePath))
             {
-                new EditorBuildSettingsScene(scenePath, true)
-            };
+                existingScenes.Add(new EditorBuildSettingsScene(scenePath, true));
+                EditorBuildSettings.scenes = existingScenes.ToArray();
+            }
 
             Debug.Log($"Level 1 Scene rebuilt cleanly with zero platform collisions and saved to {scenePath}!");
         }
@@ -1643,6 +1645,14 @@ public static class LevelBuilder
             "Assets/Scenes/Level1.unity",
             "Assets/Scenes/Level2.unity",
             "Assets/Scenes/Level3.unity"
+        };
+
+        EditorBuildSettings.scenes = new EditorBuildSettingsScene[]
+        {
+            new EditorBuildSettingsScene(allScenes[0], true),
+            new EditorBuildSettingsScene(allScenes[1], true),
+            new EditorBuildSettingsScene(allScenes[2], true),
+            new EditorBuildSettingsScene(allScenes[3], true)
         };
 
         string webDir = "Builds/KipCavernConduit_WebGL";

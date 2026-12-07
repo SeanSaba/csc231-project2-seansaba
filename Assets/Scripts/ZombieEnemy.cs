@@ -22,6 +22,7 @@ public class ZombieEnemy : MonoBehaviour
     private bool isDefeated;
     private int moveDir = -1;
     private float groanTimer;
+    private float stompHitCooldown;
     private Transform playerTransform;
     private EnemyHealthBar hpBar;
     private Action onDefeatedCallback;
@@ -52,6 +53,7 @@ public class ZombieEnemy : MonoBehaviour
     private void Start()
     {
         hpBar = EnemyHealthBar.AttachTo(transform, new Vector3(0f, 1.38f, 0f), 1.15f);
+        if (currentHealth < maxHealth && hpBar != null) hpBar.SetHealth(currentHealth, maxHealth);
         if (linkedReturnPortal != null)
         {
             linkedReturnPortal.RegisterChamberZombie(this);
@@ -62,6 +64,7 @@ public class ZombieEnemy : MonoBehaviour
     {
         if (isDefeated) return;
         if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver)) return;
+        if (stompHitCooldown > 0f) stompHitCooldown -= Time.deltaTime;
 
         if (playerTransform == null)
         {
@@ -149,10 +152,15 @@ public class ZombieEnemy : MonoBehaviour
             return;
         }
 
+        if (stompHitCooldown > 0f) return;
+
+        Bounds myBounds = GetComponent<Collider2D>().bounds;
+        Rigidbody2D prb = collision.attachedRigidbody;
         float playerBottom = collision.bounds.min.y;
-        float zombieTop = GetComponent<Collider2D>().bounds.max.y;
-        if (playerBottom >= zombieTop - 0.30f && pc != null)
+        float stompLine = myBounds.center.y + myBounds.extents.y * 0.15f;
+        if (playerBottom >= stompLine && (prb == null || prb.linearVelocity.y <= 1.0f) && pc != null)
         {
+            stompHitCooldown = 0.25f;
             pc.Bounce(11f);
             TakeBulletDamage(2, new Vector2(transform.position.x - collision.transform.position.x, 0f));
         }

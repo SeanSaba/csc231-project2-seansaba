@@ -53,12 +53,21 @@ public class PlayerBlasterBolt : MonoBehaviour
         Vector3 step = (Vector3)(velocity * Time.deltaTime);
         transform.position = prevPos + step;
 
-        // Reliable anti-tunneling sweep check along the bullet's exact segment!
+        // Reliable anti-tunneling sweep check: generous 0.32f for enemies, tight 0.11f for solid walls/floors so downward shots never clip the platform under Kip's feet!
         float dist = step.magnitude;
-        RaycastHit2D[] hits = Physics2D.CircleCastAll(prevPos, 0.32f, velocity.normalized, dist + 0.08f);
+        Vector2 dir = velocity.normalized;
+        RaycastHit2D[] hits = Physics2D.CircleCastAll(prevPos, 0.32f, dir, dist + 0.08f);
         for (int i = 0; i < hits.Length; i++)
         {
-            if (hits[i].collider != null && ProcessHit(hits[i].collider))
+            if (hits[i].collider != null && ProcessHit(hits[i].collider, allowTerrainImpact: false))
+            {
+                return;
+            }
+        }
+        RaycastHit2D[] wallHits = Physics2D.CircleCastAll(prevPos, 0.11f, dir, dist + 0.04f);
+        for (int i = 0; i < wallHits.Length; i++)
+        {
+            if (wallHits[i].collider != null && ProcessHit(wallHits[i].collider, allowTerrainImpact: true))
             {
                 return;
             }
@@ -71,10 +80,11 @@ public class PlayerBlasterBolt : MonoBehaviour
     private void OnTriggerEnter2D(Collider2D col)
     {
         if (hasHit) return;
-        ProcessHit(col);
+        // Let the tight 0.11f sweep handle terrain impacts so 0.34f trigger radius doesn't clip floors on downward shots
+        ProcessHit(col, allowTerrainImpact: false);
     }
 
-    private bool ProcessHit(Collider2D col)
+    private bool ProcessHit(Collider2D col, bool allowTerrainImpact)
     {
         if (col == null || col.gameObject == gameObject || col.CompareTag("Player")) return false;
 
@@ -158,7 +168,7 @@ public class PlayerBlasterBolt : MonoBehaviour
             return true;
         }
 
-        if (!col.isTrigger)
+        if (allowTerrainImpact && !col.isTrigger)
         {
             hasHit = true;
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);

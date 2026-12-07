@@ -26,6 +26,7 @@ public class MagmaImpEnemy : MonoBehaviour
     private int moveDir = -1;
     private float leapTimer = 1.6f;
     private float animTimer;
+    private float stompHitCooldown;
     private Transform playerTransform;
     private EnemyHealthBar hpBar;
     private Action onDefeatedCallback;
@@ -55,6 +56,7 @@ public class MagmaImpEnemy : MonoBehaviour
     private void Start()
     {
         hpBar = EnemyHealthBar.AttachTo(transform, new Vector3(0f, 1.32f, 0f), 1.15f);
+        if (currentHealth < maxHealth && hpBar != null) hpBar.SetHealth(currentHealth, maxHealth);
         if (linkedReturnPortal != null) linkedReturnPortal.RegisterChamberEnemy(this);
     }
 
@@ -62,6 +64,7 @@ public class MagmaImpEnemy : MonoBehaviour
     {
         if (isDefeated) return;
         if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver)) return;
+        if (stompHitCooldown > 0f) stompHitCooldown -= Time.deltaTime;
 
         if (playerTransform == null)
         {
@@ -107,6 +110,7 @@ public class MagmaImpEnemy : MonoBehaviour
         if (frames != null && frames.Length > 0 && spriteRenderer != null) spriteRenderer.sprite = frames[0];
         yield return new WaitForSeconds(0.22f);
         if (isDefeated) yield break;
+        if (GameManager.Instance != null && GameManager.Instance.IsGameOver) { isLeaping = false; yield break; }
 
         // Parabolic fiery leap across the platform!
         if (frames != null && frames.Length >= 2 && spriteRenderer != null) spriteRenderer.sprite = frames[1];
@@ -117,6 +121,12 @@ public class MagmaImpEnemy : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < leapDur && !isDefeated)
         {
+            if (GameManager.Instance != null && GameManager.Instance.IsGameOver)
+            {
+                transform.position = new Vector3(transform.position.x, baseY, transform.position.z);
+                isLeaping = false;
+                yield break;
+            }
             float t = elapsed / leapDur;
             float x = Mathf.Lerp(startX, targetX, t);
             float y = baseY + 4f * t * (1f - t) * 2.75f;
@@ -175,10 +185,15 @@ public class MagmaImpEnemy : MonoBehaviour
 
         if (pc != null && pc.IsDashing) { Die(); return; }
 
+        if (stompHitCooldown > 0f) return;
+
+        Bounds myBounds = GetComponent<Collider2D>().bounds;
+        Rigidbody2D prb = collision.attachedRigidbody;
         float playerBottom = collision.bounds.min.y;
-        float myTop = GetComponent<Collider2D>().bounds.max.y;
-        if (playerBottom >= myTop - 0.30f && pc != null)
+        float stompLine = myBounds.center.y + myBounds.extents.y * 0.15f;
+        if (playerBottom >= stompLine && (prb == null || prb.linearVelocity.y <= 1.0f) && pc != null)
         {
+            stompHitCooldown = 0.25f;
             pc.Bounce(12f);
             TakeBulletDamage(2, new Vector2(transform.position.x - collision.transform.position.x, 0f));
         }

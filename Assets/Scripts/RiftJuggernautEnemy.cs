@@ -27,6 +27,7 @@ public class RiftJuggernautEnemy : MonoBehaviour
     private float chargeCooldown = 2.2f;
     private float animTimer;
     private float dashHitCooldown;
+    private float stompHitCooldown;
     private Transform playerTransform;
     private EnemyHealthBar hpBar;
     private Action onDefeatedCallback;
@@ -54,6 +55,7 @@ public class RiftJuggernautEnemy : MonoBehaviour
     private void Start()
     {
         hpBar = EnemyHealthBar.AttachTo(transform, new Vector3(0f, 1.55f, 0f), 1.45f);
+        if (currentHealth < maxHealth && hpBar != null) hpBar.SetHealth(currentHealth, maxHealth);
         if (linkedReturnPortal != null) linkedReturnPortal.RegisterChamberEnemy(this);
     }
 
@@ -62,6 +64,7 @@ public class RiftJuggernautEnemy : MonoBehaviour
         if (isDefeated) return;
         if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver)) return;
         if (dashHitCooldown > 0f) dashHitCooldown -= Time.deltaTime;
+        if (stompHitCooldown > 0f) stompHitCooldown -= Time.deltaTime;
         if (chargeCooldown > 0f) chargeCooldown -= Time.deltaTime;
 
         if (playerTransform == null)
@@ -118,6 +121,12 @@ public class RiftJuggernautEnemy : MonoBehaviour
         if (AudioManager.Instance != null) AudioManager.Instance.PlayBossChargeSound();
         yield return new WaitForSeconds(0.48f);
         if (isDefeated) yield break;
+        if (GameManager.Instance != null && GameManager.Instance.IsGameOver)
+        {
+            if (spriteRenderer != null) spriteRenderer.color = Color.white;
+            isCharging = false;
+            yield break;
+        }
 
         // High-speed bull charge (0.68s)
         if (frames != null && frames.Length >= 4 && spriteRenderer != null)
@@ -131,6 +140,7 @@ public class RiftJuggernautEnemy : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < 0.68f && !isDefeated)
         {
+            if (GameManager.Instance != null && GameManager.Instance.IsGameOver) break;
             float nx = transform.position.x + moveDir * chargeSpeed * Time.deltaTime;
             if (nx <= patrolMinX || nx >= patrolMaxX)
             {
@@ -192,17 +202,22 @@ public class RiftJuggernautEnemy : MonoBehaviour
         {
             if (dashHitCooldown <= 0f)
             {
-                dashHitCooldown = 0.45f;
+                dashHitCooldown = 0.24f;
                 if (GameManager.Instance != null) GameManager.Instance.TriggerHitstop(0.045f);
                 TakeBulletDamage(3, new Vector2(transform.position.x - collision.transform.position.x, 0f));
             }
             return;
         }
 
+        if (stompHitCooldown > 0f) return;
+
+        Bounds myBounds = GetComponent<Collider2D>().bounds;
+        Rigidbody2D prb = collision.attachedRigidbody;
         float playerBottom = collision.bounds.min.y;
-        float myTop = GetComponent<Collider2D>().bounds.max.y;
-        if (playerBottom >= myTop - 0.34f && pc != null)
+        float stompLine = myBounds.center.y + myBounds.extents.y * 0.15f;
+        if (playerBottom >= stompLine && (prb == null || prb.linearVelocity.y <= 1.0f) && pc != null)
         {
+            stompHitCooldown = 0.25f;
             pc.Bounce(12.2f);
             TakeBulletDamage(2, new Vector2(transform.position.x - collision.transform.position.x, 0f));
         }

@@ -22,7 +22,7 @@ public class FlyingEnemy : MonoBehaviour
     private void Update()
     {
         if (isDefeated) return;
-        if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
+        if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver)) return;
 
         // Sine wave hover along Y
         float newY = startPos.y + Mathf.Sin(Time.time * hoverFrequency) * hoverAmplitude;
@@ -62,10 +62,12 @@ public class FlyingEnemy : MonoBehaviour
                 return;
             }
 
+            Bounds myBounds = GetComponent<Collider2D>().bounds;
+            Rigidbody2D prb = collision.attachedRigidbody;
             float playerBottom = collision.bounds.min.y;
-            float enemyTop = GetComponent<Collider2D>().bounds.max.y;
+            float stompLine = myBounds.center.y + myBounds.extents.y * 0.15f;
 
-            if (playerBottom >= enemyTop - 0.25f && controller != null)
+            if (playerBottom >= stompLine && (prb == null || prb.linearVelocity.y <= 1.0f) && controller != null)
             {
                 controller.Bounce(11f);
                 Defeat(controller);

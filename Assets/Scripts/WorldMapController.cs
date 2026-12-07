@@ -232,14 +232,16 @@ public class WorldMapController : MonoBehaviour
         mapBannerText = CreateText("MapBannerText", header.transform, "CAVERN WORLD MAP — SELECT AN UNLOCKED LEVEL", 18, FontStyle.Bold, gold, TextAnchor.MiddleCenter,
             Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-86f, -8f), new Vector2(0.5f, 0.5f));
 
-        // Top-Right Settings & Title Buttons
+        // Top-Right Settings & Title Buttons (blocked during celebratory unlock animation so state cannot be corrupted!)
         CreateSteampunkButton("MapSettingsBtn", mapRoot.transform, "SETTINGS", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -18f), new Vector2(165f, 48f), new Vector2(1f, 1f), () =>
         {
+            if (isAnimatingUnlock) return;
             if (AudioManager.Instance != null) AudioManager.Instance.PlayUIClickSound();
             OpenSettings();
         });
         CreateSteampunkButton("MapTitleBtn", mapRoot.transform, "TITLE", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -18f), new Vector2(145f, 48f), new Vector2(0f, 1f), () =>
         {
+            if (isAnimatingUnlock) return;
             if (AudioManager.Instance != null) AudioManager.Instance.PlayUIClickSound();
             if (titleOverlay != null) titleOverlay.SetActive(true);
         });
@@ -376,6 +378,7 @@ public class WorldMapController : MonoBehaviour
         });
         CreateSteampunkButton("ResetSaveBtn", sBox.transform, "RESET SAVED PROGRESS", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -134f), new Vector2(330f, 44f), new Vector2(0.5f, 0.5f), () =>
         {
+            if (isAnimatingUnlock) return;
             SaveManager.ResetAllProgress();
             RefreshNodeVisuals();
             PlaceKipAtNode(0);

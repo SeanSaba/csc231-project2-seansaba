@@ -20,7 +20,7 @@ public class PatrolEnemy : MonoBehaviour
     private void Update()
     {
         if (isDefeated) return;
-        if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
+        if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver)) return;
 
         transform.Translate(Vector2.right * (direction * moveSpeed * Time.deltaTime));
 
@@ -56,11 +56,13 @@ public class PatrolEnemy : MonoBehaviour
                 return;
             }
 
-            // Check if player landed on top
+            // Check if player landed on top (generous stomp band + descending/apex check)
+            Bounds myBounds = GetComponent<Collider2D>().bounds;
+            Rigidbody2D prb = collision.attachedRigidbody;
             float playerBottom = collision.bounds.min.y;
-            float enemyTop = GetComponent<Collider2D>().bounds.max.y;
+            float stompLine = myBounds.center.y + myBounds.extents.y * 0.15f;
 
-            if (playerBottom >= enemyTop - 0.25f && controller != null)
+            if (playerBottom >= stompLine && (prb == null || prb.linearVelocity.y <= 1.0f) && controller != null)
             {
                 controller.Bounce(10f);
                 Defeat(controller);

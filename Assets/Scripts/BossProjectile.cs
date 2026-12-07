@@ -4,6 +4,7 @@ using UnityEngine;
 /// Spinning molten gear-orb thrown by the Final Boss. Travels along a crisp ballistic
 /// or straight trajectory with fiery ember particles and damages Kip on contact.
 /// </summary>
+[RequireComponent(typeof(Rigidbody2D))]
 public class BossProjectile : MonoBehaviour
 {
     [SerializeField] private int damage = 1;
@@ -19,6 +20,26 @@ public class BossProjectile : MonoBehaviour
     private float animTimer;
     private int animIdx;
     private bool hasImpacted;
+
+    private void Awake()
+    {
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.bodyType = RigidbodyType2D.Kinematic;
+            rb.gravityScale = 0f;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        }
+    }
+
+    public static void ClearAll()
+    {
+        var all = FindObjectsByType<BossProjectile>(FindObjectsSortMode.None);
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (all[i] != null) Destroy(all[i].gameObject);
+        }
+    }
 
     public void Launch(Vector2 initialVelocity, float gravityScale, Sprite[] frames, Color tint)
     {

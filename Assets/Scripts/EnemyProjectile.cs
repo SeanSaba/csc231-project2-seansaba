@@ -12,6 +12,8 @@ public class EnemyProjectile : MonoBehaviour
     private float gravity;
     private float lifetime = 3.2f;
     private int damage = 1;
+    private float baseScale = 0.42f;
+    private bool hasImpacted;
     private Color orbColor = new Color(0.35f, 1f, 0.25f, 1f);
     private static Sprite cachedOrbSprite;
 
@@ -38,6 +40,7 @@ public class EnemyProjectile : MonoBehaviour
         proj.velocity = vel;
         proj.gravity = gravityScale;
         proj.orbColor = color;
+        proj.baseScale = scale;
         return proj;
     }
 
@@ -66,11 +69,12 @@ public class EnemyProjectile : MonoBehaviour
 
     private void Update()
     {
-        if (GameManager.Instance != null && GameManager.Instance.IsGamePaused) return;
+        if (hasImpacted) return;
+        if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver)) return;
         velocity.y -= gravity * Time.deltaTime;
         transform.position += (Vector3)(velocity * Time.deltaTime);
         float pulse = 1f + 0.14f * Mathf.Sin(Time.time * 24f);
-        transform.localScale = Vector3.one * (0.42f * pulse);
+        transform.localScale = Vector3.one * (baseScale * pulse);
 
         lifetime -= Time.deltaTime;
         if (lifetime <= 0f) Destroy(gameObject);
@@ -78,11 +82,13 @@ public class EnemyProjectile : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D col)
     {
+        if (hasImpacted) return;
         if (col.CompareTag("Player"))
         {
             PlayerController pc = col.GetComponent<PlayerController>();
             if (pc != null && pc.IsDashing) return; // Clean Air-Dash dodge!
 
+            hasImpacted = true;
             PlayerHealth ph = col.GetComponent<PlayerHealth>();
             if (ph != null) ph.TakeDamage(damage, transform.position);
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
@@ -92,6 +98,7 @@ public class EnemyProjectile : MonoBehaviour
 
         if (!col.isTrigger)
         {
+            hasImpacted = true;
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlaySparklePickup(transform.position);
             Destroy(gameObject);
         }
