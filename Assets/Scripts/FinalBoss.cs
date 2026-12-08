@@ -996,9 +996,18 @@ public class FinalBoss : MonoBehaviour
 
         if (playerBottom >= headZoneY && isFallingOrApex && pc != null)
         {
-            // Always bounce Kip cleanly off the Boss's head so he NEVER falls through into body contact damage during melee cooldown!
-            float awayDir = (collision.transform.position.x > transform.position.x + 0.55f && transform.position.x < arenaMaxX - 1.5f) ? 1f : -1f;
-            pc.BounceAway(new Vector2(awayDir * 10.8f, 13.5f), 0.30f);
+            // Launch Kip cleanly far away from the Boss's head with a long acrobatic rebound arc!
+            // Choose the side Kip came from unless the Boss is pinned near an arena edge (then launch toward open arena center).
+            float arenaCenterX = (arenaMinX + arenaMaxX) * 0.5f;
+            float awayDir;
+            if (transform.position.x >= arenaMaxX - 2.5f) awayDir = -1f;
+            else if (transform.position.x <= arenaMinX + 2.5f) awayDir = 1f;
+            else awayDir = (collision.transform.position.x >= transform.position.x) ? 1f : -1f;
+            if (Mathf.Abs(collision.transform.position.x - transform.position.x) < 0.25f)
+            {
+                awayDir = (transform.position.x >= arenaCenterX) ? -1f : 1f;
+            }
+            pc.BounceAway(new Vector2(awayDir * 16.5f, 15.2f), 0.50f);
             if (hitCooldownTimer <= 0f)
             {
                 TakeBossDamage(1, true);
