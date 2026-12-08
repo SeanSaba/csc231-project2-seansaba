@@ -88,11 +88,46 @@ public class LivePlaytestBot : MonoBehaviour
             }
 
             GameManager.SkipTitleOnNextLoad = true;
+            SceneManager.LoadScene("Level1");
+            yield break;
+        }
+
+        if (sceneName == "Level1" && stage == 1)
+        {
+            stage = 10;
+            if (UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible)
+            {
+                UIManager.Instance.DismissTitleScreen();
+            }
+            yield return new WaitForSeconds(0.45f);
+
+            var player = GameObject.FindGameObjectWithTag("Player");
+            var preWall = GameObject.Find("PreCheckpointLockBarrier")?.GetComponent<BossBarrierWall>();
+            var vicWall = GameObject.Find("BossVictoryArenaBarrier")?.GetComponent<BossBarrierWall>();
+            Log($"CHECK L1 Boss Barriers BEFORE Boss Ground: preLocked={preWall?.IsLocked}, vicLocked={vicWall?.IsLocked} (expected False, False)");
+
+            // Grab L1 Orange Gem at 219.8, then step onto BossArenaBlock (X=230.0) -> PreCheckpointLockBarrier MUST lock!
+            if (player != null)
+            {
+                player.transform.position = new Vector3(219.8f, 3.8f, 0f);
+                yield return new WaitForSeconds(0.55f);
+                player.transform.position = new Vector3(230.5f, 3.8f, 0f);
+                yield return new WaitForSeconds(2.3f);
+            }
+            Log($"CHECK L1 Boss Barriers ON Boss Ground: preLocked={preWall?.IsLocked}, vicLocked={vicWall?.IsLocked} (expected True, False)");
+            yield return StartCoroutine(CaptureLiveShot("live_01c_L1_reactor_boss_live.png"));
+
+            // Simulate boss defeat -> BossVictoryArenaBarrier MUST lock so Kip cannot go back to checkpoint ground!
+            if (vicWall != null) vicWall.ActivateOnBossDefeated();
+            yield return new WaitForSeconds(0.25f);
+            Log($"CHECK L1 Boss Barriers AFTER Boss Defeat: preLocked={preWall?.IsLocked}, vicLocked={vicWall?.IsLocked} (expected True, True)");
+
+            GameManager.SkipTitleOnNextLoad = true;
             SceneManager.LoadScene("Level2");
             yield break;
         }
 
-        if (sceneName == "Level2" && stage == 1)
+        if (sceneName == "Level2" && stage == 10)
         {
             stage = 2;
             if (UIManager.Instance != null && UIManager.Instance.IsTitleScreenVisible)
@@ -171,6 +206,9 @@ public class LivePlaytestBot : MonoBehaviour
             yield return new WaitForSeconds(1.0f);
             player.transform.position = new Vector3(294.0f, 5.6f, 0f);
             yield return new WaitForSeconds(2.4f);
+            var l2Pre = GameObject.Find("PreCheckpointLockBarrier")?.GetComponent<BossBarrierWall>();
+            var l2Vic = GameObject.Find("BossVictoryArenaBarrier")?.GetComponent<BossBarrierWall>();
+            Log($"CHECK L2 Boss Barriers ON Boss Ground: preLocked={l2Pre?.IsLocked}, vicLocked={l2Vic?.IsLocked} (expected True, False)");
             yield return StartCoroutine(CaptureLiveShot("live_05_L2_storm_boss_live.png"));
 
             GameManager.SkipTitleOnNextLoad = true;
@@ -237,6 +275,9 @@ public class LivePlaytestBot : MonoBehaviour
             yield return new WaitForSeconds(1.0f);
             player.transform.position = new Vector3(351.0f, 6.0f, 0f);
             yield return new WaitForSeconds(2.4f);
+            var l3Pre = GameObject.Find("PreCheckpointLockBarrier")?.GetComponent<BossBarrierWall>();
+            var l3Vic = GameObject.Find("BossVictoryArenaBarrier")?.GetComponent<BossBarrierWall>();
+            Log($"CHECK L3 Boss Barriers ON Boss Ground: preLocked={l3Pre?.IsLocked}, vicLocked={l3Vic?.IsLocked} (expected True, False)");
             yield return StartCoroutine(CaptureLiveShot("live_08_L3_omega_boss_live.png"));
 
             Log("=== PLAYTEST AUDIT COMPLETE — ALL SCENES VERIFIED ===");

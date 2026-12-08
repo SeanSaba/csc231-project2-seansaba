@@ -39,6 +39,8 @@ public class FinalBoss : MonoBehaviour
     [Header("Arena Environment & Linked Portal")]
     [SerializeField] private Transform arenaGroundTransform;
     [SerializeField] private GoalZone linkedPortal;
+    [SerializeField] private BossBarrierWall preCheckpointBarrier;
+    [SerializeField] private BossBarrierWall bossVictoryBarrier;
 
     private int currentHealth;
     private bool isSummonedByGem;
@@ -1210,6 +1212,10 @@ public class FinalBoss : MonoBehaviour
     private IEnumerator DefeatRoutine()
     {
         isDefeated = true;
+        if (bossVictoryBarrier != null)
+        {
+            bossVictoryBarrier.ActivateOnBossDefeated();
+        }
         StopCombatCoroutines();
         ClearWarningBeams();
         bodyCol.enabled = false;

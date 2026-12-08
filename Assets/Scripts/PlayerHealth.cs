@@ -173,6 +173,7 @@ public class PlayerHealth : MonoBehaviour
         MovingPlatform.DetachAllPlayers();
         CrumblingPlatform.ResetAllImmediate();
         FinalBoss.ResetAllOnPlayerRespawn();
+        BossBarrierWall.HandlePlayerRespawn(checkpointPos);
         currentHealth = maxHealth;
         tempDiamondHearts = 0;
         isInvincible = false;

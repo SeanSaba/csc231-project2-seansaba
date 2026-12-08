@@ -71,6 +71,7 @@ public static class LevelBuilder
             AudioManager am = mgrGo.AddComponent<AudioManager>();
             ParticleFXManager pfx = mgrGo.AddComponent<ParticleFXManager>();
             mgrGo.AddComponent<DemoVideoRecorder>();
+            mgrGo.AddComponent<LivePlaytestBot>();
 
             SerializedObject pfxSo = new SerializedObject(pfx);
             pfxSo.FindProperty("dustTexture").objectReferenceValue = dustTex;
@@ -995,6 +996,20 @@ public static class LevelBuilder
             startBarrierCol.isTrigger = false;
             startBarrierCol.size = new Vector2(1.0f, 24.0f);
 
+            // Two-Stage Boss Zone One-Way Barriers:
+            // 1) PreCheckpointLockBarrier (left edge of OrangeGemSanctuary X=215.2): locks the instant Kip reaches BossArenaBlock (X>=224.0)
+            //    so Kip can only retreat back to the Final Checkpoint — NEVER back to the earlier level's traps/enemies!
+            // 2) BossVictoryArenaBarrier (left edge of BossArenaBlock X=223.6): locks the instant Kip kills the Boss
+            //    so Kip cannot go back to the checkpoint ground — the ONLY option left is to enter the Goal Portal!
+            BossBarrierWall preCpBarrier = CreateBossBarrierWall(levelParent.transform, "PreCheckpointLockBarrier",
+                215.20f, 2.6f, true, 224.0f,
+                "RETURN PATH SEALED! YOU CAN ONLY RETREAT TO THE FINAL CHECKPOINT!",
+                sawRailSpr, new Color(0.24f, 0.96f, 0.88f, 0.45f), sparkleMat);
+            BossBarrierWall bossVicBarrier = CreateBossBarrierWall(levelParent.transform, "BossVictoryArenaBarrier",
+                223.60f, 2.6f, false, 99999f,
+                "BOSS DEFEATED! ENTER THE GLOWING PORTAL AHEAD!",
+                sawRailSpr, new Color(1f, 0.86f, 0.28f, 0.52f), sparkleMat);
+
             // Animated Interactive Core Reactor Goal Portal at the EXACT END of the Boss Block (X=248.4, 100% grounded on [223.8..250.2]!)
             // Locked until the Final Boss is defeated by a head stomp!
             GameObject goalObj = new GameObject("CoreReactorGoal");
@@ -1029,10 +1044,10 @@ public static class LevelBuilder
             gzSo.FindProperty("lockedByBoss").boolValue = true;
             gzSo.ApplyModifiedProperties();
 
-            // THE FINAL BOSS: DREAD IRONCLAD CONDUIT OVERSEER! (Towering 288x324 scary armored war-golem!)
+            // THE FINAL BOSS: MOSS-GROWN STEAMPUNK AETHER REACTOR OVERSEER! (Towering 288x324 Reactor Caves war-golem!)
             GameObject bossObj = new GameObject("FinalBoss_Overseer");
             bossObj.transform.SetParent(enemiesParent.transform);
-            bossObj.transform.position = new Vector3(240.0f, 2.6f + 1.85f, 0f);
+            bossObj.transform.position = new Vector3(240.0f, 2.6f + 1.94f, 0f);
             bossObj.transform.localScale = new Vector3(1.28f, 1.28f, 1f);
             SpriteRenderer bossSr = bossObj.AddComponent<SpriteRenderer>();
             bossSr.sprite = bossFrames[0];
@@ -1047,6 +1062,8 @@ public static class LevelBuilder
             fbSo.FindProperty("arenaMinX").floatValue = 233.0f;
             fbSo.FindProperty("arenaMaxX").floatValue = 243.5f;
             fbSo.FindProperty("linkedPortal").objectReferenceValue = gz;
+            fbSo.FindProperty("preCheckpointBarrier").objectReferenceValue = preCpBarrier;
+            fbSo.FindProperty("bossVictoryBarrier").objectReferenceValue = bossVicBarrier;
             Transform bossGroundTr = platformsParent.transform.Find("BossArenaBlock");
             if (bossGroundTr != null) fbSo.FindProperty("arenaGroundTransform").objectReferenceValue = bossGroundTr;
             SerializedProperty bfProp = fbSo.FindProperty("bossFrames");
@@ -1464,6 +1481,58 @@ public static class LevelBuilder
 
         AssetDatabase.CreateAsset(clip, path);
         return clip;
+    }
+
+    internal static BossBarrierWall CreateBossBarrierWall(
+        Transform parent, string name, float worldX, float floorTopY,
+        bool isPreCheckpoint, float triggerPlayerX, string blockedToast,
+        Sprite beamSprite, Color beamColor, Material sparkleMat)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent);
+        go.transform.position = new Vector3(worldX, floorTopY + 10.5f, 0f);
+
+        BoxCollider2D col = go.AddComponent<BoxCollider2D>();
+        col.isTrigger = false;
+        col.size = new Vector2(0.55f, 42.0f);
+
+        GameObject visRoot = new GameObject("BarrierVisuals");
+        visRoot.transform.SetParent(go.transform, false);
+
+        SpriteRenderer beamSr = null;
+        if (beamSprite != null)
+        {
+            GameObject beamGo = new GameObject("EnergyBeam");
+            beamGo.transform.SetParent(visRoot.transform, false);
+            beamGo.transform.localPosition = new Vector3(0f, 0f, 0f);
+            beamGo.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            beamSr = beamGo.AddComponent<SpriteRenderer>();
+            beamSr.sprite = beamSprite;
+            beamSr.drawMode = SpriteDrawMode.Tiled;
+            beamSr.size = new Vector2(24.0f, 0.34f);
+            beamSr.color = beamColor;
+            beamSr.sortingOrder = 4;
+        }
+
+        if (sparkleMat != null)
+        {
+            CreateAmbientParticles(visRoot.transform, "BarrierSparks",
+                Vector3.zero, new Vector3(0.42f, 20.0f, 0.1f),
+                new Color(beamColor.r, beamColor.g, beamColor.b, 0.88f),
+                16f, 1.3f, 0.18f, 0.85f, sparkleMat, 5, true, -0.22f, true);
+        }
+
+        BossBarrierWall wall = go.AddComponent<BossBarrierWall>();
+        SerializedObject wSo = new SerializedObject(wall);
+        wSo.FindProperty("isPreCheckpointBarrier").boolValue = isPreCheckpoint;
+        wSo.FindProperty("autoLockWhenPlayerReachesX").floatValue = triggerPlayerX;
+        wSo.FindProperty("blockedToastMessage").stringValue = blockedToast;
+        wSo.FindProperty("visualRoot").objectReferenceValue = visRoot;
+        wSo.FindProperty("beamRenderer").objectReferenceValue = beamSr;
+        wSo.FindProperty("baseBeamColor").colorValue = beamColor;
+        wSo.ApplyModifiedProperties();
+
+        return wall;
     }
 
     internal static void ConfigureSpriteImporters()

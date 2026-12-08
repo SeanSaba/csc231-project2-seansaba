@@ -1786,6 +1786,25 @@ public static class Project3SceneBuilder
         endBarrierCol.isTrigger = false;
         endBarrierCol.size = new Vector2(1.2f, 36.0f);
 
+        // Two-Stage Boss Zone One-Way Barriers for BOTH Level 2 and Level 3:
+        // 1) PreCheckpointLockBarrier (left edge of OrangeGemSanctuary = bossSanctuaryX - 3.6 - 0.2):
+        //    Locks the instant Kip reaches BossArenaBlock (bossArenaCenterX - 14.4 + 0.2) so Kip can only
+        //    retreat back to the Final Checkpoint — NEVER back into the earlier level's traps/enemies!
+        // 2) BossVictoryArenaBarrier (left edge of BossArenaBlock = bossArenaCenterX - 14.4 - 0.2):
+        //    Locks the instant Kip kills the Boss so Kip cannot return to the Checkpoint ground — ONLY the Portal remains!
+        float sanctuaryLeftEdgeX = bossSanctuaryX - 3.80f;
+        float bossBlockLeftEdgeX = bossArenaCenterX - 14.60f;
+        float bossGroundReachX   = bossArenaCenterX - 14.20f;
+        Color preWallColor = isL3 ? new Color(1f, 0.42f, 0.16f, 0.48f) : new Color(0.68f, 0.36f, 1f, 0.48f);
+        BossBarrierWall preCpBarrier = LevelBuilder.CreateBossBarrierWall(levelParent.transform, "PreCheckpointLockBarrier",
+            sanctuaryLeftEdgeX, arenaY, true, bossGroundReachX,
+            "RETURN PATH SEALED! YOU CAN ONLY RETREAT TO THE FINAL CHECKPOINT!",
+            sawRailSpr, preWallColor, sparkleMat);
+        BossBarrierWall bossVicBarrier = LevelBuilder.CreateBossBarrierWall(levelParent.transform, "BossVictoryArenaBarrier",
+            bossBlockLeftEdgeX, arenaY, false, 99999f,
+            "BOSS DEFEATED! ENTER THE GLOWING PORTAL AHEAD!",
+            sawRailSpr, new Color(1f, 0.86f, 0.28f, 0.54f), sparkleMat);
+
         // Core Reactor Goal Portal (100% ON THE GROUND, Locked until Boss dies!)
         GameObject goalObj = new GameObject("CoreReactorGoal");
         goalObj.transform.SetParent(levelParent.transform);
@@ -1850,6 +1869,8 @@ public static class Project3SceneBuilder
         fbSo.FindProperty("spriteRenderer").objectReferenceValue = bossSr;
         fbSo.FindProperty("arenaGroundTransform").objectReferenceValue = bossArenaBlock.transform;
         fbSo.FindProperty("linkedPortal").objectReferenceValue = gz;
+        fbSo.FindProperty("preCheckpointBarrier").objectReferenceValue = preCpBarrier;
+        fbSo.FindProperty("bossVictoryBarrier").objectReferenceValue = bossVicBarrier;
 
         AssignSpriteArray(fbSo.FindProperty("bossFrames"), bossFrames);
         AssignSpriteArray(fbSo.FindProperty("walkFrames"), bossWalkFrames);
