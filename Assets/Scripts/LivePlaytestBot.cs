@@ -151,6 +151,19 @@ public class LivePlaytestBot : MonoBehaviour
             }
             yield return StartCoroutine(CaptureLiveShot("live_04_L2_rift_combat_multifloor.png"));
 
+            // 3b. Verify Temporary Diamond Heart earned at Max HP (+1 Diamond Heart on HUD, absorbs 1st hit!)
+            var ph = player != null ? player.GetComponent<PlayerHealth>() : null;
+            if (ph != null)
+            {
+                ph.Heal(3);
+                bool earnedDiamond = ph.GrantRiftRewardHeart();
+                Log($"CHECK Temporary Diamond Heart earned at Max HP: earned={earnedDiamond}, hp={ph.CurrentHealth}/{ph.MaxHealth}, tempDiamond={ph.TempDiamondHearts}");
+                yield return new WaitForSeconds(0.25f);
+                yield return StartCoroutine(CaptureLiveShot("live_04b_diamond_heart_hud.png"));
+                ph.TakeDamage(1, player.transform.position + Vector3.right);
+                Log($"CHECK Temporary Diamond Heart absorbed 1 hit: hpAfter={ph.CurrentHealth}/{ph.MaxHealth}, tempDiamondAfter={ph.TempDiamondHearts}");
+            }
+
             // 4. Warp to Level 2 Orange Gem & Boss Arena to capture live Boss + Grounded Portal + HUD!
             RiftPortal.AbortAllActiveChallenges();
             if (CameraController.Instance != null) CameraController.Instance.RestoreDefaultBounds(new Vector3(277.4f, 5.6f, 0f));
@@ -176,6 +189,10 @@ public class LivePlaytestBot : MonoBehaviour
 
             var player = GameObject.FindGameObjectWithTag("Player");
             var pc = player != null ? player.GetComponent<PlayerController>() : null;
+
+            // 0. Capture Level 3 Spawn with animated Fire Pots & Fire Lamp!
+            yield return new WaitForSeconds(0.45f);
+            yield return StartCoroutine(CaptureLiveShot("live_05b_L3_spawn_fire_pots.png"));
 
             // 1. Live Level 3 Volcanic Citadel with Magma Imp patrol verification (confirm NOT stuck at edge when Kip is to the left!)
             MagmaImpEnemy testImp = FindAnyObjectByType<MagmaImpEnemy>();

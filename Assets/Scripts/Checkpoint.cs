@@ -6,6 +6,9 @@ public class Checkpoint : MonoBehaviour
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private Sprite inactiveSprite;
     [SerializeField] private Sprite activeSprite;
+    [SerializeField] private Sprite[] inactiveFrames;
+    [SerializeField] private Sprite[] activeFrames;
+    [SerializeField] private float frameRate = 5.5f;
     [SerializeField] private ParticleSystem beaconAuraPS;
     [SerializeField] private ParticleSystem idleHintPS;
     [SerializeField] private SpriteRenderer idleGlowRenderer;
@@ -16,6 +19,7 @@ public class Checkpoint : MonoBehaviour
     private bool isActivated;
     private float lockedReminderCooldown;
     private float idlePulseTime;
+    private float animTimer;
     private Vector3 idleGlowBaseScale = Vector3.one;
 
     private void Awake()
@@ -46,6 +50,15 @@ public class Checkpoint : MonoBehaviour
         if (lockedReminderCooldown > 0f)
         {
             lockedReminderCooldown -= Time.deltaTime;
+        }
+
+        // Animate levitating diamond & glowing runes continuously (both before and after activation!)
+        Sprite[] curFrames = isActivated ? activeFrames : inactiveFrames;
+        if (spriteRenderer != null && curFrames != null && curFrames.Length > 1)
+        {
+            animTimer += Time.deltaTime * Mathf.Max(1f, frameRate);
+            int idx = ((int)animTimer) % curFrames.Length;
+            if (curFrames[idx] != null) spriteRenderer.sprite = curFrames[idx];
         }
 
         // Gentle luminous beacon pulse BEFORE touching so checkpoints stand out clearly against dark caverns!

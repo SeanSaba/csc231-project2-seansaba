@@ -8,15 +8,19 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private SpriteRenderer spriteRenderer;
 
     private int currentHealth;
+    private int tempDiamondHearts;
+    private const int MaxTempDiamondHearts = 2;
     private bool isInvincible;
     private PlayerController playerController;
 
     public int CurrentHealth => currentHealth;
     public int MaxHealth => maxHealth;
+    public int TempDiamondHearts => tempDiamondHearts;
 
     private void Awake()
     {
         currentHealth = maxHealth;
+        tempDiamondHearts = 0;
         playerController = GetComponent<PlayerController>();
         if (spriteRenderer == null)
         {
@@ -28,7 +32,7 @@ public class PlayerHealth : MonoBehaviour
     {
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth);
+            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth, tempDiamondHearts);
         }
     }
 
@@ -37,12 +41,30 @@ public class PlayerHealth : MonoBehaviour
         if (isInvincible || currentHealth <= 0) return;
         if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver || GameManager.Instance.IsLevelComplete)) return;
 
-        currentHealth -= amount;
-        if (currentHealth < 0) currentHealth = 0;
+        int remainingDamage = Mathf.Max(1, amount);
+        bool absorbedByDiamond = false;
+        if (tempDiamondHearts > 0)
+        {
+            int absorbed = Mathf.Min(tempDiamondHearts, remainingDamage);
+            tempDiamondHearts -= absorbed;
+            remainingDamage -= absorbed;
+            absorbedByDiamond = true;
+            if (ParticleFXManager.Instance != null)
+            {
+                ParticleFXManager.Instance.PlaySparklePickup(transform.position + Vector3.up * 0.4f);
+            }
+        }
+
+        if (remainingDamage > 0)
+        {
+            currentHealth -= remainingDamage;
+            if (currentHealth < 0) currentHealth = 0;
+        }
 
         if (AudioManager.Instance != null)
         {
-            AudioManager.Instance.PlayHurtSound();
+            if (absorbedByDiamond && remainingDamage == 0) AudioManager.Instance.PlayImpactSound();
+            else AudioManager.Instance.PlayHurtSound();
         }
 
         if (CameraController.Instance != null)
@@ -52,7 +74,11 @@ public class PlayerHealth : MonoBehaviour
 
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth);
+            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth, tempDiamondHearts);
+            if (absorbedByDiamond && remainingDamage == 0)
+            {
+                UIManager.Instance.ShowToastNotification("TEMPORARY DIAMOND HEART SHATTERED!", 1.8f);
+            }
         }
 
         Vector2 knockbackDir = ((Vector2)transform.position - sourcePosition).normalized * 8f;
@@ -77,9 +103,10 @@ public class PlayerHealth : MonoBehaviour
         if (currentHealth <= 0) return;
         if (GameManager.Instance != null && (GameManager.Instance.IsGamePaused || GameManager.Instance.IsGameOver || GameManager.Instance.IsLevelComplete)) return;
         currentHealth = 0;
+        tempDiamondHearts = 0;
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth);
+            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth, tempDiamondHearts);
         }
         if (AudioManager.Instance != null)
         {
@@ -107,8 +134,36 @@ public class PlayerHealth : MonoBehaviour
         currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth);
+            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth, tempDiamondHearts);
         }
+    }
+
+    /// <summary>
+    /// Rewards Kip upon completing a Zombie Rift Challenge:
+    /// - If missing regular hearts, restores +1 regular heart.
+    /// - If already at max hearts, grants +1 Temporary Diamond Heart (shown in diamond color on the HUD!).
+    /// Returns true if a Temporary Diamond Heart was granted.
+    /// </summary>
+    public bool GrantRiftRewardHeart()
+    {
+        if (currentHealth <= 0) return false;
+        if (currentHealth < maxHealth)
+        {
+            currentHealth = Mathf.Min(currentHealth + 1, maxHealth);
+            if (UIManager.Instance != null) UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth, tempDiamondHearts);
+            return false;
+        }
+
+        tempDiamondHearts = Mathf.Min(tempDiamondHearts + 1, MaxTempDiamondHearts);
+        if (ParticleFXManager.Instance != null)
+        {
+            ParticleFXManager.Instance.PlaySparklePickup(transform.position + Vector3.up * 0.55f);
+        }
+        if (UIManager.Instance != null)
+        {
+            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth, tempDiamondHearts);
+        }
+        return true;
     }
 
     public void Respawn(Vector3 checkpointPos)
@@ -119,6 +174,7 @@ public class PlayerHealth : MonoBehaviour
         CrumblingPlatform.ResetAllImmediate();
         FinalBoss.ResetAllOnPlayerRespawn();
         currentHealth = maxHealth;
+        tempDiamondHearts = 0;
         isInvincible = false;
         if (spriteRenderer != null)
         {
@@ -135,7 +191,7 @@ public class PlayerHealth : MonoBehaviour
         }
         if (UIManager.Instance != null)
         {
-            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth);
+            UIManager.Instance.UpdateHealthUI(currentHealth, maxHealth, tempDiamondHearts);
         }
         StartCoroutine(InvincibilityFlashRoutine());
     }

@@ -19,6 +19,7 @@ public class UIManager : MonoBehaviour
     [Header("Bespoke HUD Icons")]
     [SerializeField] private Texture2D heartFullTex;
     [SerializeField] private Texture2D heartEmptyTex;
+    [SerializeField] private Texture2D heartDiamondTex;
     [SerializeField] private Texture2D crystalIconTex;
     [SerializeField] private Texture2D orangeGemIconTex;
     [SerializeField] private Texture2D dashIconTex;
@@ -26,6 +27,7 @@ public class UIManager : MonoBehaviour
 
     private int playerHealth = 3;
     private int playerMaxHealth = 3;
+    private int playerTempDiamondHearts = 0;
     private int playerLives = 3;
     private int crystalsCollected = 0;
     private int totalCrystals = 20;
@@ -53,6 +55,7 @@ public class UIManager : MonoBehaviour
     private Sprite ribbonFrameSpr;
     private Sprite heartFullSpr;
     private Sprite heartEmptySpr;
+    private Sprite heartDiamondSpr;
     private Sprite whiteSpr;
 
     // UGUI References
@@ -82,6 +85,7 @@ public class UIManager : MonoBehaviour
     private Text doubleJumpBadgeText;
 
     private Image[] heartImages;
+    private Image[] diamondHeartImages;
     private Text livesText;
     private Text crystalText;
     private Text orangeGemText;
@@ -173,6 +177,19 @@ public class UIManager : MonoBehaviour
 
         if (hudRoot != null && hudRoot.activeSelf)
         {
+            // Sparkling crystal shimmer animation on earned Temporary Diamond Hearts!
+            if (diamondHeartImages != null && playerTempDiamondHearts > 0)
+            {
+                for (int d = 0; d < diamondHeartImages.Length; d++)
+                {
+                    if (diamondHeartImages[d] == null || !diamondHeartImages[d].gameObject.activeSelf) continue;
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5.2f + d * 1.4f);
+                    float sc = Mathf.Lerp(0.98f, 1.12f, pulse);
+                    diamondHeartImages[d].rectTransform.localScale = new Vector3(sc, sc, 1f);
+                    diamondHeartImages[d].color = Color.Lerp(new Color(0.84f, 0.97f, 1f, 1f), Color.white, pulse);
+                }
+            }
+
             if (cachedPlayer == null)
             {
                 cachedPlayer = FindAnyObjectByType<PlayerController>();
@@ -234,8 +251,9 @@ public class UIManager : MonoBehaviour
         bossFrameSpr   = TextureToSlicedSprite(bossFrameTex,   new Vector4(104f, 62f, 104f, 62f));
         barFrameSpr    = TextureToSlicedSprite(barFrameTex,    new Vector4(96f, 24f, 96f, 24f));
         ribbonFrameSpr = TextureToSlicedSprite(ribbonFrameTex, new Vector4(84f, 24f, 84f, 24f));
-        heartFullSpr   = TextureToSprite(heartFullTex);
-        heartEmptySpr  = TextureToSprite(heartEmptyTex);
+        heartFullSpr    = TextureToSprite(heartFullTex);
+        heartEmptySpr   = TextureToSprite(heartEmptyTex);
+        heartDiamondSpr = TextureToSprite(heartDiamondTex);
     }
 
     private void EnsureEventSystem()
@@ -320,14 +338,33 @@ public class UIManager : MonoBehaviour
             GameObject hGo = CreateUIObject($"Heart_{i}", tlPanel.transform);
             RectTransform hRt = hGo.GetComponent<RectTransform>();
             hRt.anchorMin = hRt.anchorMax = new Vector2(0f, 1f);
-            hRt.pivot = new Vector2(0f, 1f);
-            hRt.anchoredPosition = new Vector2(64f + i * 32f, -20f);
-            hRt.sizeDelta = new Vector2(28f, 28f);
+            hRt.pivot = new Vector2(0.5f, 0.5f);
+            hRt.anchoredPosition = new Vector2(73f + i * 28f, -34f);
+            hRt.sizeDelta = new Vector2(26f, 26f);
             Image hImg = hGo.AddComponent<Image>();
             hImg.preserveAspect = true;
             if (heartFullSpr != null) hImg.sprite = heartFullSpr;
             else hImg.color = new Color(1f, 0.25f, 0.35f);
             heartImages[i] = hImg;
+        }
+
+        // Temporary Diamond Hearts earned by conquering Zombie Rift Challenges at max HP!
+        diamondHeartImages = new Image[2];
+        for (int d = 0; d < 2; d++)
+        {
+            GameObject dhGo = CreateUIObject($"DiamondHeart_{d}", tlPanel.transform);
+            RectTransform dhRt = dhGo.GetComponent<RectTransform>();
+            dhRt.anchorMin = dhRt.anchorMax = new Vector2(0f, 1f);
+            dhRt.pivot = new Vector2(0.5f, 0.5f);
+            dhRt.anchoredPosition = new Vector2(159f + d * 28f, -34f);
+            dhRt.sizeDelta = new Vector2(26f, 26f);
+            Image dhImg = dhGo.AddComponent<Image>();
+            dhImg.preserveAspect = true;
+            if (heartDiamondSpr != null) dhImg.sprite = heartDiamondSpr;
+            else if (heartFullSpr != null) { dhImg.sprite = heartFullSpr; dhImg.color = new Color(0.55f, 0.96f, 1f, 1f); }
+            else dhImg.color = new Color(0.55f, 0.96f, 1f, 1f);
+            dhGo.SetActive(false);
+            diamondHeartImages[d] = dhImg;
         }
 
         // Bespoke Kip Scout Medallion Icon + Lives Counter
@@ -338,14 +375,14 @@ public class UIManager : MonoBehaviour
             RectTransform lRt = lIconGo.GetComponent<RectTransform>();
             lRt.anchorMin = lRt.anchorMax = new Vector2(1f, 1f);
             lRt.pivot = new Vector2(1f, 1f);
-            lRt.anchoredPosition = new Vector2(-114f, -19f);
-            lRt.sizeDelta = new Vector2(28f, 28f);
+            lRt.anchoredPosition = new Vector2(-106f, -19f);
+            lRt.sizeDelta = new Vector2(26f, 26f);
             Image lImg = lIconGo.AddComponent<Image>();
             lImg.sprite = livesSpr;
             lImg.preserveAspect = true;
         }
         livesText = CreateOutlinedText("LivesText", tlPanel.transform, "LIVES: x3", 14, FontStyle.Bold, goldAccent, TextAnchor.MiddleRight,
-            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -21f), new Vector2(90f, 28f), new Vector2(1f, 1f));
+            new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -21f), new Vector2(86f, 28f), new Vector2(1f, 1f));
 
         // Blue Crystals row
         Sprite crystalSpr = TextureToSprite(crystalIconTex);
@@ -721,29 +758,47 @@ public class UIManager : MonoBehaviour
         if (hudRoot != null) hudRoot.SetActive(!showTitleScreen && !showPauseMenu && !showWinScreen && !showGameOverScreen);
     }
 
-    public void UpdateHealthUI(int current, int max)
+    public void UpdateHealthUI(int current, int max, int tempDiamond = 0)
     {
         playerHealth = current;
         playerMaxHealth = max;
-        if (heartImages == null) return;
-        for (int i = 0; i < heartImages.Length; i++)
+        playerTempDiamondHearts = Mathf.Max(0, tempDiamond);
+        if (heartImages != null)
         {
-            if (heartImages[i] != null)
+            for (int i = 0; i < heartImages.Length; i++)
             {
-                bool filled = (i < playerHealth);
-                if (filled && heartFullSpr != null)
+                if (heartImages[i] != null)
                 {
-                    heartImages[i].sprite = heartFullSpr;
-                    heartImages[i].color = Color.white;
+                    bool filled = (i < playerHealth);
+                    if (filled && heartFullSpr != null)
+                    {
+                        heartImages[i].sprite = heartFullSpr;
+                        heartImages[i].color = Color.white;
+                    }
+                    else if (!filled && heartEmptySpr != null)
+                    {
+                        heartImages[i].sprite = heartEmptySpr;
+                        heartImages[i].color = Color.white;
+                    }
+                    else
+                    {
+                        heartImages[i].color = filled ? Color.white : new Color(0.25f, 0.25f, 0.25f, 0.45f);
+                    }
                 }
-                else if (!filled && heartEmptySpr != null)
+            }
+        }
+        if (diamondHeartImages != null)
+        {
+            for (int d = 0; d < diamondHeartImages.Length; d++)
+            {
+                if (diamondHeartImages[d] == null) continue;
+                bool active = (d < playerTempDiamondHearts);
+                diamondHeartImages[d].gameObject.SetActive(active);
+                if (active)
                 {
-                    heartImages[i].sprite = heartEmptySpr;
-                    heartImages[i].color = Color.white;
-                }
-                else
-                {
-                    heartImages[i].color = filled ? Color.white : new Color(0.25f, 0.25f, 0.25f, 0.45f);
+                    if (heartDiamondSpr != null) diamondHeartImages[d].sprite = heartDiamondSpr;
+                    diamondHeartImages[d].color = Color.white;
+                    diamondHeartImages[d].rectTransform.localScale = Vector3.one;
                 }
             }
         }

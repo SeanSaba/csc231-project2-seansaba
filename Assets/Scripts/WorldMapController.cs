@@ -155,6 +155,32 @@ public class WorldMapController : MonoBehaviour
                     kipMarkerImg.sprite = kipIdleSprites[kipIdleFrameIdx];
                 }
             }
+
+            // Animate flowing cyan energy pulse along unlocked conduit path dots!
+            float wave = Time.unscaledTime * 3.6f;
+            int unlockedLvl = SaveManager.HighestUnlockedLevel;
+            if (pathDots12 != null && unlockedLvl >= 2)
+            {
+                for (int i = 0; i < pathDots12.Length; i++)
+                {
+                    if (pathDots12[i] == null) continue;
+                    float p = 0.5f + 0.5f * Mathf.Sin(wave - i * 0.62f);
+                    float sc = Mathf.Lerp(0.88f, 1.24f, p);
+                    pathDots12[i].rectTransform.localScale = new Vector3(sc, sc, 1f);
+                    pathDots12[i].color = Color.Lerp(new Color(0.14f, 0.78f, 0.92f, 0.9f), new Color(0.70f, 1f, 1f, 1f), p);
+                }
+            }
+            if (pathDots23 != null && unlockedLvl >= 3)
+            {
+                for (int i = 0; i < pathDots23.Length; i++)
+                {
+                    if (pathDots23[i] == null) continue;
+                    float p = 0.5f + 0.5f * Mathf.Sin(wave - i * 0.62f);
+                    float sc = Mathf.Lerp(0.88f, 1.24f, p);
+                    pathDots23[i].rectTransform.localScale = new Vector3(sc, sc, 1f);
+                    pathDots23[i].color = Color.Lerp(new Color(0.14f, 0.78f, 0.92f, 0.9f), new Color(0.70f, 1f, 1f, 1f), p);
+                }
+            }
         }
     }
 

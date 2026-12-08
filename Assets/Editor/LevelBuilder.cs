@@ -86,6 +86,7 @@ public static class LevelBuilder
             uiSo.FindProperty("ribbonFrameTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/UI_RibbonFrame.png");
             uiSo.FindProperty("heartFullTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/Heart.png");
             uiSo.FindProperty("heartEmptyTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/HeartEmpty.png");
+            uiSo.FindProperty("heartDiamondTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/HeartDiamond.png");
             uiSo.FindProperty("crystalIconTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Collectibles/AetherCrystal_Frame_0.png");
             uiSo.FindProperty("orangeGemIconTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Collectibles/OrangeDoubleJumpGem_0.png");
             uiSo.FindProperty("dashIconTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/DashIcon.png");
@@ -262,6 +263,9 @@ public static class LevelBuilder
             Sprite shroomSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_GlowMushrooms.png");
             Sprite clusterSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_CrystalCluster.png");
             Sprite lanternSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_LanternSign.png");
+            Sprite[] shroomFrames = LoadFrames("Assets/Sprites/Environment/Prop_GlowMushrooms_{0}.png", 4);
+            Sprite[] clusterFrames = LoadFrames("Assets/Sprites/Environment/Prop_CrystalCluster_{0}.png", 4);
+            Sprite[] lanternFrames = LoadFrames("Assets/Sprites/Environment/Prop_LanternSign_{0}.png", 4);
 
             Sprite[] crystalFrames = LoadFrames("Assets/Sprites/Collectibles/AetherCrystal_Frame_{0}.png", 4);
             Sprite beaconInactiveSpr = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Collectibles/ConduitBeacon_Inactive.png");
@@ -618,6 +622,21 @@ public static class LevelBuilder
                 SpriteRenderer sr = prop.AddComponent<SpriteRenderer>();
                 sr.sprite = spr;
                 sr.sortingOrder = 1; // Behind sortingOrder 2 mossy tiles so grass blades naturally hug the base!
+
+                if (spr == shroomSpr && shroomFrames != null && shroomFrames.Length > 0 && shroomFrames[0] != null)
+                {
+                    addFrameAnimator(prop, sr, shroomFrames, 4.5f, true, false, false);
+                }
+                else if (spr == clusterSpr && clusterFrames != null && clusterFrames.Length > 0 && clusterFrames[0] != null)
+                {
+                    addFrameAnimator(prop, sr, clusterFrames, 5.5f, true, false, false);
+                }
+                else if (spr == lanternSpr && lanternFrames != null && lanternFrames.Length > 0 && lanternFrames[0] != null)
+                {
+                    addFrameAnimator(prop, sr, lanternFrames, 6.0f, true, false, false);
+                    CreateAmbientParticles(prop.transform, "LanternGlowSparks", new Vector3(0.18f, 0.22f, 0f), new Vector3(0.32f, 0.32f, 0.1f),
+                        new Color(0.35f, 1f, 1f, 0.72f), 4f, 0.9f, 0.14f, 0.35f, sparkleMat, 2, true, -0.08f, true);
+                }
             };
 
             // Helper: Animated 4-Frame Rotating Aether Crystal + Shimmer Particle Aura

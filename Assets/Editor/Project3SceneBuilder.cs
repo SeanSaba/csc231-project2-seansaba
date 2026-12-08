@@ -201,6 +201,7 @@ public static class Project3SceneBuilder
         uiSo.FindProperty("ribbonFrameTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/UI_RibbonFrame.png");
         uiSo.FindProperty("heartFullTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/Heart.png");
         uiSo.FindProperty("heartEmptyTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/HeartEmpty.png");
+        uiSo.FindProperty("heartDiamondTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/HeartDiamond.png");
         uiSo.FindProperty("crystalIconTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Collectibles/AetherCrystal_Frame_0.png");
         uiSo.FindProperty("orangeGemIconTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Collectibles/OrangeDoubleJumpGem_0.png");
         uiSo.FindProperty("dashIconTex").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/UI/DashIcon.png");
@@ -389,22 +390,28 @@ public static class Project3SceneBuilder
             ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Platform_FloatingLedge.png");
 
         Sprite shroomSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
-            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireBrazier.png" : "Assets/Sprites/Environment/L2_Prop_RiftCrystal.png")
-            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_GlowMushrooms.png");
-        Sprite clusterSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
-            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireBrazier.png" : "Assets/Sprites/Environment/L2_Prop_RiftCrystal.png")
-            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_CrystalCluster.png");
+            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireBrazier_0.png" : "Assets/Sprites/Environment/L2_Prop_RiftCrystal_0.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>(isL3 ? "Assets/Sprites/Environment/L3_Prop_FireBrazier.png" : "Assets/Sprites/Environment/L2_Prop_RiftCrystal.png");
+        Sprite clusterSpr = shroomSpr;
+        Sprite[] propAnimFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireBrazier_{0}.png" : "Assets/Sprites/Environment/L2_Prop_RiftCrystal_{0}.png", 4);
         Sprite lanternSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
-            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireLamp.png" : "Assets/Sprites/Environment/L2_Prop_CrystalLamp.png")
-            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Environment/Prop_LanternSign.png");
+            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireLamp_0.png" : "Assets/Sprites/Environment/L2_Prop_CrystalLamp_0.png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>(isL3 ? "Assets/Sprites/Environment/L3_Prop_FireLamp.png" : "Assets/Sprites/Environment/L2_Prop_CrystalLamp.png");
+        Sprite[] lanternAnimFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Environment/L3_Prop_FireLamp_{0}.png" : "Assets/Sprites/Environment/L2_Prop_CrystalLamp_{0}.png", 4);
 
         Sprite[] crystalFrames = LevelBuilder.LoadFrames("Assets/Sprites/Collectibles/AetherCrystal_Frame_{0}.png", 4);
-        Sprite beaconInactiveSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
-            isL3 ? "Assets/Sprites/Collectibles/L3_Beacon_Inactive.png" : "Assets/Sprites/Collectibles/L2_Beacon_Inactive.png")
-            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Collectibles/ConduitBeacon_Inactive.png");
-        Sprite beaconActiveSpr = AssetDatabase.LoadAssetAtPath<Sprite>(
-            isL3 ? "Assets/Sprites/Collectibles/L3_Beacon_Active.png" : "Assets/Sprites/Collectibles/L2_Beacon_Active.png")
-            ?? AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Collectibles/ConduitBeacon_Active.png");
+        Sprite[] beaconInactiveFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Collectibles/L3_Beacon_Inactive_{0}.png" : "Assets/Sprites/Collectibles/L2_Beacon_Inactive_{0}.png", 4);
+        Sprite[] beaconActiveFrames = LevelBuilder.LoadFrames(
+            isL3 ? "Assets/Sprites/Collectibles/L3_Beacon_Active_{0}.png" : "Assets/Sprites/Collectibles/L2_Beacon_Active_{0}.png", 4);
+        Sprite beaconInactiveSpr = (beaconInactiveFrames != null && beaconInactiveFrames.Length > 0 && beaconInactiveFrames[0] != null)
+            ? beaconInactiveFrames[0]
+            : AssetDatabase.LoadAssetAtPath<Sprite>(isL3 ? "Assets/Sprites/Collectibles/L3_Beacon_Inactive.png" : "Assets/Sprites/Collectibles/L2_Beacon_Inactive.png");
+        Sprite beaconActiveSpr = (beaconActiveFrames != null && beaconActiveFrames.Length > 0 && beaconActiveFrames[0] != null)
+            ? beaconActiveFrames[0]
+            : AssetDatabase.LoadAssetAtPath<Sprite>(isL3 ? "Assets/Sprites/Collectibles/L3_Beacon_Active.png" : "Assets/Sprites/Collectibles/L2_Beacon_Active.png");
         Sprite[] crawlerFrames = LevelBuilder.LoadFrames(
             isL3 ? "Assets/Sprites/Enemies/L3_MagmaCrawler_Frame_{0}.png" : "Assets/Sprites/Enemies/L2_CrystalCrawler_Frame_{0}.png", 4);
         Sprite[] sentryFrames = LevelBuilder.LoadFrames(
@@ -536,6 +543,10 @@ public static class Project3SceneBuilder
                         SpriteRenderer bsr = brz.AddComponent<SpriteRenderer>();
                         bsr.sprite = shroomSpr;
                         bsr.sortingOrder = 1;
+                        if (propAnimFrames != null && propAnimFrames.Length > 0 && propAnimFrames[0] != null)
+                        {
+                            addFrameAnimator(brz, bsr, propAnimFrames, 10.5f, true, false, false);
+                        }
 
                         LevelBuilder.CreateAmbientParticles(brz.transform, "BrazierFlames", new Vector3(0f, 0.32f, 0f),
                             new Vector3(0.55f, 0.25f, 0.1f),
@@ -543,7 +554,7 @@ public static class Project3SceneBuilder
                     }
                 }
             }
-            // Level 2 Gale & Rift Catacombs: Glowing arcane rift crystals planted firmly into major catacomb decks (skip Spawn & Rift1 to avoid Lamp overlap!)
+            // Level 2 Gale & Rift Catacombs: Glowing animated arcane rift crystals planted firmly into major catacomb decks (skip Spawn & Rift1 to avoid Lamp overlap!)
             else if (!isL3 && shroomSpr != null && totalW >= 11.0f && !name.Contains("BossArena") && !name.Contains("SpawnSanctuary") && !name.Contains("ZombieRift1"))
             {
                 GameObject cryProp = new GameObject("RiftCrystalPillar");
@@ -553,6 +564,13 @@ public static class Project3SceneBuilder
                 SpriteRenderer csr = cryProp.AddComponent<SpriteRenderer>();
                 csr.sprite = shroomSpr;
                 csr.sortingOrder = 1;
+                if (propAnimFrames != null && propAnimFrames.Length > 0 && propAnimFrames[0] != null)
+                {
+                    addFrameAnimator(cryProp, csr, propAnimFrames, 6.0f, true, false, false);
+                }
+                LevelBuilder.CreateAmbientParticles(cryProp.transform, "CrystalPillarSparkles", new Vector3(0f, 0.35f, 0f),
+                    new Vector3(0.50f, 0.65f, 0.1f),
+                    new Color(0.62f, 0.85f, 1f, 0.78f), 5f, 1.1f, 0.16f, 0.45f, sparkleMat, 2, true, -0.10f, true);
             }
 
             platformSweeps.Add(new LevelBuilder.PlatformSweepBounds
@@ -908,6 +926,11 @@ public static class Project3SceneBuilder
             col.isTrigger = true;
             col.size = new Vector2(0.85f, 1.05f);
             stal.AddComponent<FallingHazard>();
+
+            // Animated dripping molten lava embers (L3) or arcane crystal dust (L2) off every ceiling stalactite!
+            LevelBuilder.CreateAmbientParticles(stal.transform, "StalactiteDrips", new Vector3(0f, -0.52f, 0f), new Vector3(0.24f, 0.08f, 0.1f),
+                isL3 ? new Color(1f, 0.45f, 0.10f, 0.92f) : new Color(0.75f, 0.48f, 1f, 0.90f),
+                2.8f, 1.1f, 0.15f, 0.35f, sparkleMat, 4, true, 0.95f, false);
         };
 
         System.Action<float, float> createCrystal = (x, y) =>
@@ -969,6 +992,8 @@ public static class Project3SceneBuilder
             so.FindProperty("spriteRenderer").objectReferenceValue = sr;
             so.FindProperty("inactiveSprite").objectReferenceValue = beaconInactiveSpr;
             so.FindProperty("activeSprite").objectReferenceValue = beaconActiveSpr;
+            AssignSpriteArray(so.FindProperty("inactiveFrames"), beaconInactiveFrames);
+            AssignSpriteArray(so.FindProperty("activeFrames"), beaconActiveFrames);
             so.FindProperty("beaconAuraPS").objectReferenceValue = auraPS;
             so.FindProperty("idleHintPS").objectReferenceValue = idleHintPS;
             so.FindProperty("idleGlowRenderer").objectReferenceValue = idleGlowSr;
@@ -990,6 +1015,14 @@ public static class Project3SceneBuilder
             SpriteRenderer sr = sign.AddComponent<SpriteRenderer>();
             sr.sprite = lanternSpr;
             sr.sortingOrder = 1;
+            if (lanternAnimFrames != null && lanternAnimFrames.Length > 0 && lanternAnimFrames[0] != null)
+            {
+                addFrameAnimator(sign, sr, lanternAnimFrames, isL3 ? 9.5f : 5.8f, true, false, false);
+            }
+            LevelBuilder.CreateAmbientParticles(sign.transform, "LampGlowSparks", new Vector3(isL3 ? 0f : 0.24f, 0.28f, 0f),
+                new Vector3(0.32f, 0.30f, 0.1f),
+                isL3 ? new Color(1f, 0.56f, 0.14f, 0.85f) : new Color(0.55f, 0.90f, 1f, 0.80f),
+                5f, 0.85f, 0.14f, 0.42f, sparkleMat, 2, true, -0.15f, true);
             TutorialSign ts = sign.AddComponent<TutorialSign>();
             SerializedObject so = new SerializedObject(ts);
             so.FindProperty("title").stringValue = title;
@@ -1010,6 +1043,24 @@ public static class Project3SceneBuilder
             SpriteRenderer sr = prop.AddComponent<SpriteRenderer>();
             sr.sprite = spr;
             sr.sortingOrder = 1;
+
+            // Animate ALL grounded Fire Pots (L3) & Arcane Crystal Pillars (L2) — ZERO static pots or crystals anywhere!
+            if (propAnimFrames != null && propAnimFrames.Length > 0 && propAnimFrames[0] != null)
+            {
+                addFrameAnimator(prop, sr, propAnimFrames, isL3 ? 10.5f : 6.0f, true, false, false);
+            }
+            if (isL3)
+            {
+                LevelBuilder.CreateAmbientParticles(prop.transform, "BrazierFlames", new Vector3(0f, 0.34f, 0f),
+                    new Vector3(0.58f, 0.26f, 0.1f),
+                    new Color(1f, 0.56f, 0.10f, 0.95f), 14f, 0.78f, 0.28f, 1.38f, sparkleMat, 2, true, -0.45f, true);
+            }
+            else
+            {
+                LevelBuilder.CreateAmbientParticles(prop.transform, "CrystalPillarSparkles", new Vector3(0f, 0.36f, 0f),
+                    new Vector3(0.50f, 0.68f, 0.1f),
+                    new Color(0.62f, 0.85f, 1f, 0.78f), 5f, 1.1f, 0.16f, 0.45f, sparkleMat, 2, true, -0.10f, true);
+            }
         };
 
         // NEW PROJECT 3 ENEMY PLACEMENT HELPERS (Void Spitter, Rift Juggernaut, Abyssal Wraith, Volcanic Magma Imp, Bounce Pad!)

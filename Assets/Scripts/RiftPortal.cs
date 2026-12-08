@@ -384,18 +384,22 @@ public class RiftPortal : MonoBehaviour
             if (ParticleFXManager.Instance != null) ParticleFXManager.Instance.PlayPortalOpenBurst(transform.position);
             if (AudioManager.Instance != null) AudioManager.Instance.PlayMapUnlockSound();
 
-            // Reward Kip with +1 Heart heal upon clearing the Rift Arena!
+            // Reward Kip upon clearing the Rift Arena (+1 Heart, OR +1 Temporary Diamond Heart even if already at max hearts!)
+            bool earnedDiamondHeart = false;
             GameObject pObj = activePlayerObj != null ? activePlayerObj : GameObject.FindGameObjectWithTag("Player");
             if (pObj != null)
             {
                 PlayerHealth ph = pObj.GetComponent<PlayerHealth>();
-                if (ph != null) ph.Heal(1);
+                if (ph != null) earnedDiamondHeart = ph.GrantRiftRewardHeart();
             }
 
             if (UIManager.Instance != null)
             {
                 UIManager.Instance.UpdateRiftTimerUI(false, 0f, 0);
-                UIManager.Instance.ShowToastNotification("RIFT CLEARED (+1 HEART)! ENTER THE GLOWING RETURN PORTAL!", 3.2f);
+                string rewardMsg = earnedDiamondHeart
+                    ? "RIFT CLEARED (+1 TEMPORARY DIAMOND HEART)! ENTER THE GLOWING RETURN PORTAL!"
+                    : "RIFT CLEARED (+1 HEART RESTORED)! ENTER THE GLOWING RETURN PORTAL!";
+                UIManager.Instance.ShowToastNotification(rewardMsg, 3.4f);
             }
         }
         else if (UIManager.Instance != null)
