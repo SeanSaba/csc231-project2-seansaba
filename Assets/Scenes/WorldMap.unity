@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &178749697
+--- !u!1 &1102296242
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,129 +127,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 178749701}
-  - component: {fileID: 178749700}
-  - component: {fileID: 178749699}
-  - component: {fileID: 178749698}
-  m_Layer: 0
-  m_Name: WorldMapManagers
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &178749698
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 178749697}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1e0876529f4f51c47ac376c0c774605b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LivePlaytestBot
---- !u!114 &178749699
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 178749697}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e0f8928e01e5ab4197be2f84b3dc1e6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorldMapController
-  worldMapBackdropTex: {fileID: 2800000, guid: e9917ad1d475baf498c39392d1d896d3, type: 3}
-  titleBackdropTex: {fileID: 2800000, guid: e14a1817bcafe774eb5883f51a41b874, type: 3}
-  panelFrameTex: {fileID: 2800000, guid: 8a2c3cfad4c998c428dafd2ef2abbf03, type: 3}
-  buttonFrameTex: {fileID: 2800000, guid: f2abad52244d0984c8004e82b7971500, type: 3}
-  bossFrameTex: {fileID: 2800000, guid: d8c6759fbacecff49b2aba7b4599bfe6, type: 3}
-  barFrameTex: {fileID: 2800000, guid: bc12874caa8a7f44193b360c27f0c22a, type: 3}
-  ribbonFrameTex: {fileID: 2800000, guid: 2f1c395b1e0b6f94ba26aa5f58e1be80, type: 3}
-  padlockTex: {fileID: 2800000, guid: 025ddb482c6113f41a55ddda42dc3b31, type: 3}
-  kipMarkerTex: {fileID: 2800000, guid: 02580e8c918fac246ac10a18c9682a3d, type: 3}
-  kipIdleTextures:
-  - {fileID: 2800000, guid: 02580e8c918fac246ac10a18c9682a3d, type: 3}
-  - {fileID: 2800000, guid: 9610e9d60a14af4479b2a9f99e646e84, type: 3}
-  - {fileID: 2800000, guid: 93fc1a04cebc79243b4f8c55cf54091a, type: 3}
-  - {fileID: 2800000, guid: 1b29672e19aae004891c76f7078893dc, type: 3}
-  kipJumpTex: {fileID: 2800000, guid: 1a2a1554f7d333247a77dbc4a697a694, type: 3}
-  kipFallTex: {fileID: 2800000, guid: aedd182d3815ef34aa1cc5529434f824, type: 3}
-  dashIconTex: {fileID: 2800000, guid: 13d4a46db582d9b45a65f150e78a461b, type: 3}
---- !u!114 &178749700
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 178749697}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e86648f1b1e31ab42ba30f8438952ceb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
-  musicSource: {fileID: 0}
-  sfxSource: {fileID: 0}
-  voiceSource: {fileID: 0}
-  jumpClip: {fileID: 8300000, guid: f45f58f219259cf48ab49247c8abe28d, type: 3}
-  landClip: {fileID: 8300000, guid: 71165bc3203c5e549a8ea80b767781a1, type: 3}
-  impactClip: {fileID: 8300000, guid: 858bdeb0c0590e74ab9a72ff46b7c0bc, type: 3}
-  dashClip: {fileID: 8300000, guid: c33b2903c3cfa5547afbe895c832c406, type: 3}
-  collectClip: {fileID: 8300000, guid: b6165fa59d149a741a4007d7846b9155, type: 3}
-  hurtClip: {fileID: 8300000, guid: fcbfbacc70d30364ea7a4995129bd1db, type: 3}
-  playerDeathClip: {fileID: 8300000, guid: d6d635f4575250c48a8952633fd7d700, type: 3}
-  checkpointClip: {fileID: 8300000, guid: 8b4d800eb1981a7408f194bedef76aed, type: 3}
-  winClip: {fileID: 8300000, guid: 54459b8773d07264eaeef30c98cca9b6, type: 3}
-  musicLoopClip: {fileID: 8300000, guid: 1c7439802f07c0341bc6654f678d34d2, type: 3}
-  musicPeaceLoopClip: {fileID: 8300000, guid: bf5a65daca4533843a5c8694e082e9c8, type: 3}
-  jumpPeaceClip: {fileID: 8300000, guid: f82bc175def82ed4aa6dee0dc10777d0, type: 3}
-  landPeaceClip: {fileID: 8300000, guid: 1672dca7401d2484387b0aa3160993ad, type: 3}
-  dashPeaceClip: {fileID: 8300000, guid: f861528c30020694cb23a35a99b41cd7, type: 3}
-  collectPeaceClip: {fileID: 8300000, guid: 44d6a70870f8a25448de605d4b7f4a4a, type: 3}
-  bossIntroClip: {fileID: 8300000, guid: 6e01133aa1675504b8e616789d666498, type: 3}
-  bossRoarClip: {fileID: 8300000, guid: e66f27443cf588542b128297eb3e24d8, type: 3}
-  bossTauntClip: {fileID: 8300000, guid: 903feac9750eafa42aaf5e0edbdd76d6, type: 3}
-  bossStepClip: {fileID: 8300000, guid: 367903a96786b764f9a043eb05aef7ae, type: 3}
-  bossChargeClip: {fileID: 8300000, guid: 50a34d9ffe309844580401844f85c6ba, type: 3}
-  gunShootClip: {fileID: 8300000, guid: 274a08381f30ff546be7af066334b5b0, type: 3}
-  zombieGroanClip: {fileID: 8300000, guid: c48e31aa160f3964988d3d4b58c65fea, type: 3}
-  zombieDieClip: {fileID: 8300000, guid: 91f3c5fec4606414998a72ccd1a3dd1e, type: 3}
-  riftWarpClip: {fileID: 8300000, guid: dc8302655612f3d418c415c04506e336, type: 3}
-  windWhooshClip: {fileID: 8300000, guid: 715ce03c225050842901c62cb32fa76b, type: 3}
-  flightHumClip: {fileID: 8300000, guid: 668b1c7a7f7590e4f81755f317c3a983, type: 3}
-  mapUnlockClip: {fileID: 8300000, guid: 26e7ff523a522a941829b841ce7a071e, type: 3}
-  zombiesComingClip: {fileID: 8300000, guid: d9b7e895a422c174590f4e253f6efe7c, type: 3}
-  zombieHordeClip: {fileID: 8300000, guid: 9e875f13e5acf694bb439b333ba7e4ca, type: 3}
---- !u!4 &178749701
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 178749697}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1747371283
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1747371287}
-  - component: {fileID: 1747371286}
-  - component: {fileID: 1747371285}
-  - component: {fileID: 1747371284}
+  - component: {fileID: 1102296246}
+  - component: {fileID: 1102296245}
+  - component: {fileID: 1102296244}
+  - component: {fileID: 1102296243}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -257,21 +138,21 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!81 &1747371284
+--- !u!81 &1102296243
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1747371283}
+  m_GameObject: {fileID: 1102296242}
   m_Enabled: 1
---- !u!114 &1747371285
+--- !u!114 &1102296244
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1747371283}
+  m_GameObject: {fileID: 1102296242}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
@@ -309,13 +190,13 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
---- !u!20 &1747371286
+--- !u!20 &1102296245
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1747371283}
+  m_GameObject: {fileID: 1102296242}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -360,16 +241,135 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &1747371287
+--- !u!4 &1102296246
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1747371283}
+  m_GameObject: {fileID: 1102296242}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1850842390
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1850842394}
+  - component: {fileID: 1850842393}
+  - component: {fileID: 1850842392}
+  - component: {fileID: 1850842391}
+  m_Layer: 0
+  m_Name: WorldMapManagers
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1850842391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1850842390}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e0876529f4f51c47ac376c0c774605b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LivePlaytestBot
+--- !u!114 &1850842392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1850842390}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e0f8928e01e5ab4197be2f84b3dc1e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorldMapController
+  worldMapBackdropTex: {fileID: 2800000, guid: e9917ad1d475baf498c39392d1d896d3, type: 3}
+  titleBackdropTex: {fileID: 2800000, guid: e14a1817bcafe774eb5883f51a41b874, type: 3}
+  panelFrameTex: {fileID: 2800000, guid: 8a2c3cfad4c998c428dafd2ef2abbf03, type: 3}
+  buttonFrameTex: {fileID: 2800000, guid: f2abad52244d0984c8004e82b7971500, type: 3}
+  bossFrameTex: {fileID: 2800000, guid: d8c6759fbacecff49b2aba7b4599bfe6, type: 3}
+  barFrameTex: {fileID: 2800000, guid: bc12874caa8a7f44193b360c27f0c22a, type: 3}
+  ribbonFrameTex: {fileID: 2800000, guid: 2f1c395b1e0b6f94ba26aa5f58e1be80, type: 3}
+  padlockTex: {fileID: 2800000, guid: 025ddb482c6113f41a55ddda42dc3b31, type: 3}
+  kipMarkerTex: {fileID: 2800000, guid: 02580e8c918fac246ac10a18c9682a3d, type: 3}
+  kipIdleTextures:
+  - {fileID: 2800000, guid: 02580e8c918fac246ac10a18c9682a3d, type: 3}
+  - {fileID: 2800000, guid: 9610e9d60a14af4479b2a9f99e646e84, type: 3}
+  - {fileID: 2800000, guid: 93fc1a04cebc79243b4f8c55cf54091a, type: 3}
+  - {fileID: 2800000, guid: 1b29672e19aae004891c76f7078893dc, type: 3}
+  kipJumpTex: {fileID: 2800000, guid: 1a2a1554f7d333247a77dbc4a697a694, type: 3}
+  kipFallTex: {fileID: 2800000, guid: aedd182d3815ef34aa1cc5529434f824, type: 3}
+  dashIconTex: {fileID: 2800000, guid: 13d4a46db582d9b45a65f150e78a461b, type: 3}
+--- !u!114 &1850842393
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1850842390}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e86648f1b1e31ab42ba30f8438952ceb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  musicSource: {fileID: 0}
+  sfxSource: {fileID: 0}
+  voiceSource: {fileID: 0}
+  jumpClip: {fileID: 8300000, guid: f45f58f219259cf48ab49247c8abe28d, type: 3}
+  landClip: {fileID: 8300000, guid: 71165bc3203c5e549a8ea80b767781a1, type: 3}
+  impactClip: {fileID: 8300000, guid: 858bdeb0c0590e74ab9a72ff46b7c0bc, type: 3}
+  dashClip: {fileID: 8300000, guid: c33b2903c3cfa5547afbe895c832c406, type: 3}
+  collectClip: {fileID: 8300000, guid: b6165fa59d149a741a4007d7846b9155, type: 3}
+  hurtClip: {fileID: 8300000, guid: fcbfbacc70d30364ea7a4995129bd1db, type: 3}
+  playerDeathClip: {fileID: 8300000, guid: d6d635f4575250c48a8952633fd7d700, type: 3}
+  checkpointClip: {fileID: 8300000, guid: 8b4d800eb1981a7408f194bedef76aed, type: 3}
+  winClip: {fileID: 8300000, guid: 54459b8773d07264eaeef30c98cca9b6, type: 3}
+  musicLoopClip: {fileID: 8300000, guid: 1c7439802f07c0341bc6654f678d34d2, type: 3}
+  musicPeaceLoopClip: {fileID: 8300000, guid: bf5a65daca4533843a5c8694e082e9c8, type: 3}
+  jumpPeaceClip: {fileID: 8300000, guid: f82bc175def82ed4aa6dee0dc10777d0, type: 3}
+  landPeaceClip: {fileID: 8300000, guid: 1672dca7401d2484387b0aa3160993ad, type: 3}
+  dashPeaceClip: {fileID: 8300000, guid: f861528c30020694cb23a35a99b41cd7, type: 3}
+  collectPeaceClip: {fileID: 8300000, guid: 44d6a70870f8a25448de605d4b7f4a4a, type: 3}
+  bossIntroClip: {fileID: 8300000, guid: 6e01133aa1675504b8e616789d666498, type: 3}
+  bossRoarClip: {fileID: 8300000, guid: e66f27443cf588542b128297eb3e24d8, type: 3}
+  bossTauntClip: {fileID: 8300000, guid: 903feac9750eafa42aaf5e0edbdd76d6, type: 3}
+  bossStepClip: {fileID: 8300000, guid: 367903a96786b764f9a043eb05aef7ae, type: 3}
+  bossChargeClip: {fileID: 8300000, guid: 50a34d9ffe309844580401844f85c6ba, type: 3}
+  gunShootClip: {fileID: 8300000, guid: 274a08381f30ff546be7af066334b5b0, type: 3}
+  zombieGroanClip: {fileID: 8300000, guid: c48e31aa160f3964988d3d4b58c65fea, type: 3}
+  zombieDieClip: {fileID: 8300000, guid: 91f3c5fec4606414998a72ccd1a3dd1e, type: 3}
+  riftWarpClip: {fileID: 8300000, guid: dc8302655612f3d418c415c04506e336, type: 3}
+  windWhooshClip: {fileID: 8300000, guid: 715ce03c225050842901c62cb32fa76b, type: 3}
+  flightHumClip: {fileID: 8300000, guid: 668b1c7a7f7590e4f81755f317c3a983, type: 3}
+  mapUnlockClip: {fileID: 8300000, guid: 26e7ff523a522a941829b841ce7a071e, type: 3}
+  zombiesComingClip: {fileID: 8300000, guid: d9b7e895a422c174590f4e253f6efe7c, type: 3}
+  zombieHordeClip: {fileID: 8300000, guid: 9e875f13e5acf694bb439b333ba7e4ca, type: 3}
+--- !u!4 &1850842394
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1850842390}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -379,5 +379,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1747371287}
-  - {fileID: 178749701}
+  - {fileID: 1102296246}
+  - {fileID: 1850842394}

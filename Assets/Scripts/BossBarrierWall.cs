@@ -130,19 +130,8 @@ public class BossBarrierWall : MonoBehaviour
     {
         isLocked = locked;
         if (solidCol != null) solidCol.enabled = locked;
-        if (visualRoot != null) visualRoot.SetActive(locked);
-
-        if (locked && playFX)
-        {
-            if (ParticleFXManager.Instance != null)
-            {
-                ParticleFXManager.Instance.PlayPortalOpenBurst(new Vector3(transform.position.x, transform.position.y - 8.5f, 0f));
-            }
-            if (AudioManager.Instance != null)
-            {
-                AudioManager.Instance.PlayImpactSound();
-            }
-        }
+        if (visualRoot != null) visualRoot.SetActive(false); // All barriers stay 100% invisible!
+        if (beamRenderer != null) beamRenderer.enabled = false;
     }
 
     private void OnCollisionEnter2D(Collision2D collision) => NotifyBlocked(collision);

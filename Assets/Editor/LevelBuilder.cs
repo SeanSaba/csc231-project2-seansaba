@@ -1488,6 +1488,7 @@ public static class LevelBuilder
         bool isPreCheckpoint, float triggerPlayerX, string blockedToast,
         Sprite beamSprite, Color beamColor, Material sparkleMat)
     {
+        // Completely INVISIBLE solid one-way barrier — zero visible beams or sparks!
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent);
         go.transform.position = new Vector3(worldX, floorTopY + 10.5f, 0f);
@@ -1496,40 +1497,14 @@ public static class LevelBuilder
         col.isTrigger = false;
         col.size = new Vector2(0.55f, 42.0f);
 
-        GameObject visRoot = new GameObject("BarrierVisuals");
-        visRoot.transform.SetParent(go.transform, false);
-
-        SpriteRenderer beamSr = null;
-        if (beamSprite != null)
-        {
-            GameObject beamGo = new GameObject("EnergyBeam");
-            beamGo.transform.SetParent(visRoot.transform, false);
-            beamGo.transform.localPosition = new Vector3(0f, 0f, 0f);
-            beamGo.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            beamSr = beamGo.AddComponent<SpriteRenderer>();
-            beamSr.sprite = beamSprite;
-            beamSr.drawMode = SpriteDrawMode.Tiled;
-            beamSr.size = new Vector2(24.0f, 0.34f);
-            beamSr.color = beamColor;
-            beamSr.sortingOrder = 4;
-        }
-
-        if (sparkleMat != null)
-        {
-            CreateAmbientParticles(visRoot.transform, "BarrierSparks",
-                Vector3.zero, new Vector3(0.42f, 20.0f, 0.1f),
-                new Color(beamColor.r, beamColor.g, beamColor.b, 0.88f),
-                16f, 1.3f, 0.18f, 0.85f, sparkleMat, 5, true, -0.22f, true);
-        }
-
         BossBarrierWall wall = go.AddComponent<BossBarrierWall>();
         SerializedObject wSo = new SerializedObject(wall);
         wSo.FindProperty("isPreCheckpointBarrier").boolValue = isPreCheckpoint;
         wSo.FindProperty("autoLockWhenPlayerReachesX").floatValue = triggerPlayerX;
         wSo.FindProperty("blockedToastMessage").stringValue = blockedToast;
-        wSo.FindProperty("visualRoot").objectReferenceValue = visRoot;
-        wSo.FindProperty("beamRenderer").objectReferenceValue = beamSr;
-        wSo.FindProperty("baseBeamColor").colorValue = beamColor;
+        wSo.FindProperty("visualRoot").objectReferenceValue = null;
+        wSo.FindProperty("beamRenderer").objectReferenceValue = null;
+        wSo.FindProperty("baseBeamColor").colorValue = Color.clear;
         wSo.ApplyModifiedProperties();
 
         return wall;

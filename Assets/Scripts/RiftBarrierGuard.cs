@@ -13,17 +13,15 @@ public class RiftBarrierGuard : MonoBehaviour
     private float toastCooldown;
     private float pulseTime;
 
+    private void Awake()
+    {
+        if (beamRenderer != null) beamRenderer.enabled = false;
+    }
+
     private void Update()
     {
         if (toastCooldown > 0f) toastCooldown -= Time.deltaTime;
-        if (beamRenderer != null)
-        {
-            pulseTime += Time.deltaTime;
-            float p = 0.5f + 0.5f * Mathf.Sin(pulseTime * 4.2f);
-            Color c = baseBeamColor;
-            c.a = Mathf.Lerp(baseBeamColor.a * 0.65f, Mathf.Min(0.85f, baseBeamColor.a * 1.45f), p);
-            beamRenderer.color = c;
-        }
+        if (beamRenderer != null && beamRenderer.enabled) beamRenderer.enabled = false;
     }
 
     private void OnCollisionEnter2D(Collision2D collision)

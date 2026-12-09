@@ -1434,7 +1434,7 @@ public static class Project3SceneBuilder
             LevelBuilder.CreateOrbitalVortexParticles(entryGo.transform, "EntryRiftVortex", Vector3.zero,
                 new Color(0.88f, 0.25f, 1f, 0.92f), 20f, 1.3f, 0.24f, 0.65f, 4.4f, sparkleMat, 5, true);
 
-            // Mandatory Full-Height Rift Energy Barrier (Child of entryGo!) — Kip CANNOT jump, dash, or fly over the Zombie Portal!
+            // Mandatory Full-Height INVISIBLE Rift Barrier (Child of entryGo!) — Kip CANNOT jump, dash, or fly over the Zombie Portal!
             // Positioned slightly right of portal center so Kip walking into the portal hits the warp trigger FIRST,
             // and automatically destroyed together with entryGo the moment the Rift Challenge is completed!
             GameObject barrierGo = new GameObject($"RiftPassBarrier_{name}");
@@ -1444,27 +1444,10 @@ public static class Project3SceneBuilder
             barrierCol.isTrigger = false;
             barrierCol.size = new Vector2(0.42f, 34.0f);
 
-            // Visible glowing vertical Rift Seal beam rising straight up from the portal so players see the sky barrier!
-            GameObject beamVis = new GameObject("RiftBarrierBeam");
-            beamVis.transform.SetParent(barrierGo.transform, false);
-            beamVis.transform.localPosition = new Vector3(0f, -1.5f, 0f);
-            SpriteRenderer beamSr = beamVis.AddComponent<SpriteRenderer>();
-            beamSr.sprite = sawRailSpr;
-            beamSr.drawMode = SpriteDrawMode.Tiled;
-            beamSr.size = new Vector2(22.0f, 0.34f);
-            beamVis.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            beamSr.color = isL3 ? new Color(1f, 0.34f, 0.58f, 0.48f) : new Color(0.78f, 0.34f, 1f, 0.48f);
-            beamSr.sortingOrder = 4;
-
-            LevelBuilder.CreateAmbientParticles(barrierGo.transform, "RiftBarrierSparks",
-                new Vector3(0f, -2.0f, 0f), new Vector3(0.40f, 18.0f, 0.1f),
-                isL3 ? new Color(1f, 0.40f, 0.68f, 0.85f) : new Color(0.80f, 0.42f, 1f, 0.85f),
-                18f, 1.4f, 0.18f, 0.9f, sparkleMat, 5, true, -0.25f, true);
-
             RiftBarrierGuard guard = barrierGo.AddComponent<RiftBarrierGuard>();
             SerializedObject gSo = new SerializedObject(guard);
-            gSo.FindProperty("beamRenderer").objectReferenceValue = beamSr;
-            gSo.FindProperty("baseBeamColor").colorValue = isL3 ? new Color(1f, 0.34f, 0.58f, 0.48f) : new Color(0.78f, 0.34f, 1f, 0.48f);
+            gSo.FindProperty("beamRenderer").objectReferenceValue = null;
+            gSo.FindProperty("baseBeamColor").colorValue = Color.clear;
             gSo.ApplyModifiedProperties();
         };
 
